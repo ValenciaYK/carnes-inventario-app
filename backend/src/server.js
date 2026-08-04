@@ -1,0 +1,70 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
+import { supabase } from './supabase.js';
+import { schemas } from './validation.js';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './swagger.js';
+import { cuadreRouter } from './cuadres.js';
+
+const app = express();
+const port = Number(process.env.PORT || 3001);
+const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173';
+const businessId = process.env.BUSINESS_ID || '00000000-0000-0000-0000-000000000001';
+const resources = { ventas: { table: 'sales', order: 'sale_date' }, compras: { table: 'purchases', order: 'purchase_date' }, inventarios: { table: 'inventory_periods', order: 'start_date' }, gastos: { table: 'expenses', order: 'expense_date' }, listas: { table: 'list_items', order: 'item_type' } };
+const salesFields = ['cerdo', 'res', 'chorizos', 'ahumada', 'pollo', 'varios'];
+const canonicalFields = { cerdo: 'pork', res: 'beef', chorizos: 'sausages', ahumada: 'smoked', pollo: 'chicken', varios: 'other' };
+const listTypeMap = { categoriasCompras: 'purchase_category', tiposGasto: 'expense_type', formasPago: 'payment_method', categoriasVentas: 'sale_category' };
+
+app.use(helmet());
+app.use(cors({ origin: allowedOrigin }));
+app.use(express.json({ limit: `${process.env.MAX_BACKUP_SIZE_MB || 10}mb` }));
+app.use((request, _response, next) => { request.id = randomUUID(); next(); });
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+app.get('/api/docs.json', (_request, response) => response.json(swaggerSpec));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'Carnes El Porvenir API' }));
+app.use('/api', cuadreRouter);
+
+function fail(status, code, message, details = []) { const error = new Error(message); error.status = status; error.code = code; error.details = details; throw error; }
+function resourceFor(name) { if (!resources[name]) fail(404, 'NOT_FOUND', `Recurso no permitido: ${name}`); return resources[name]; }
+function report(error, response, request) { console.error(JSON.stringify({ requestId: request.id, message: error.message, code: error.code })); response.status(error.status || 500).json({ data: null, error: { code: error.code || 'INTERNAL_ERROR', message: error.status ? error.message : 'No se pudo procesar la solicitud.', details: error.details || [] }, meta: { requestId: request.id } }); }
+function responseData(response, data, meta = {}) { response.json({ data, error: null, meta }); }
+function validate(name, payload) { const parsed = schemas[name]?.safeParse(payload); if (parsed && !parsed.success) fail(400, 'VALIDATION_ERROR', 'Completa los campos obligatorios.', parsed.error.issues); return parsed?.data || payload; }
+function toLegacyList(row) { const type = Object.entries(listTypeMap).find(([, value]) => value === row.item_type)?.[0] || row.item_type; return { id: row.id, tipo: type, valor: row.name, activo: row.is_active }; }
+function toLegacySale(row) { return { id: row.id, fecha: row.sale_date, cerdo: row.pork_amount, res: row.beef_amount, chorizos: row.sausages_amount, ahumada: row.smoked_amount, pollo: row.chicken_amount, varios: row.other_amount, total_ventas: row.total_amount, observacion: row.observation, created_at: row.created_at }; }
+function toLegacyInventory(row) { return { id: row.id, periodo: row.period_label, fecha_inicial: row.start_date, fecha_final: row.end_date, ...Object.fromEntries(salesFields.flatMap((field) => [[`${field}_inicial`, row[`${canonicalFields[field]}_initial`]], [`${field}_final`, row[`${canonicalFields[field]}_final`]]])), inventario_inicial_total: row.initial_total, inventario_final_total: row.final_total, observacion: row.observation, created_at: row.created_at }; }
+async function listRows(itemType) { let query = supabase.from('list_items').select('*').eq('business_id', businessId).eq('is_active', true).order('sort_order'); if (itemType) query = query.eq('item_type', itemType); const result = await query; if (result.error) throw result.error; return result.data; }
+async function itemId(name, itemType) { const rows = await listRows(itemType); const row = rows.find((item) => item.name.toLowerCase() === String(name).trim().toLowerCase()); if (!row) fail(400, 'REFERENCE_ERROR', `La lista ${name} no existe o está inactiva.`); return row.id; }
+async function itemNames(rows, field, target) { const ids = [...new Set(rows.map((row) => row[field]).filter(Boolean))]; if (!ids.length) return rows; const result = await supabase.from('list_items').select('id,name').in('id', ids); if (result.error) throw result.error; const names = Object.fromEntries(result.data.map((item) => [item.id, item.name])); return rows.map((row) => ({ ...row, [target]: names[row[field]] || '—' })); }
+function toCanonical(name, payload) {
+  if (name === 'ventas') return { business_id: businessId, sale_date: payload.fecha, pork_amount: payload.cerdo, beef_amount: payload.res, sausages_amount: payload.chorizos, smoked_amount: payload.ahumada, chicken_amount: payload.pollo, other_amount: payload.varios, observation: payload.observacion || null };
+  if (name === 'inventarios') return { business_id: businessId, period_label: payload.periodo, start_date: payload.fecha_inicial, end_date: payload.fecha_final || null, ...Object.fromEntries(salesFields.flatMap((field) => [[`${canonicalFields[field]}_initial`, payload[`${field}_inicial`]], [`${canonicalFields[field]}_final`, payload[`${field}_final`] ?? null]])), observation: payload.observacion || null };
+  if (name === 'gastos') return { business_id: businessId, expense_date: payload.fecha, expense_type_id: payload.tipo, amount: payload.valor, observation: payload.observacion || null };
+  return { business_id: businessId, purchase_date: payload.fecha, category_id: payload.categoria, amount: payload.valor, payment_method_id: payload.forma_pago, supplier_or_invoice: payload.proveedor || null, detail: payload.observacion || null };
+}
+async function prepare(name, payload) { const valid = validate(name, payload); if (name === 'compras') { valid.categoria = await itemId(valid.categoria, 'purchase_category'); valid.forma_pago = await itemId(valid.forma_pago, 'payment_method'); } if (name === 'gastos') valid.tipo = await itemId(valid.tipo, 'expense_type'); return toCanonical(name, valid); }
+async function assertMovementEditable(name, payload) { if (!['ventas', 'compras', 'gastos'].includes(name)) return; const date = payload.sale_date || payload.purchase_date || payload.expense_date; const result = await supabase.rpc('assert_movimiento_editable', { p_business_id: businessId, p_fecha: date }); if (result.error) { if (result.error.code === 'P0001') fail(409, 'PERIOD_CLOSED', result.error.message); throw result.error; } }
+async function assertDateNotBeforeLastClose(name, payload) { if (!['ventas', 'compras'].includes(name)) return; const date = payload.sale_date || payload.purchase_date; const result = await supabase.from('cuadres_caja').select('fecha_final').eq('business_id', businessId).eq('estado', 'cerrado').order('fecha_final', { ascending: false }).limit(1).maybeSingle(); if (result.error) throw result.error; if (result.data && date < result.data.fecha_final) fail(409, 'DATE_BEFORE_LAST_CLOSE', `La fecha no puede ser anterior al último cuadre cerrado (${result.data.fecha_final}).`); }
+
+async function query(name, request) {
+  resourceFor(name);
+  if (name === 'listas') { const type = listTypeMap[request.query.tipo]; const rows = await listRows(type); return { data: rows.map(toLegacyList), meta: { page: 1, pageSize: rows.length, total: rows.length } }; }
+  const resource = resources[name]; let queryBuilder = supabase.from(resource.table).select('*', { count: 'exact' }).eq('business_id', businessId).order(resource.order, { ascending: false });
+  const { start, end, search } = request.query; if (start) queryBuilder = queryBuilder.gte(resource.order, start); if (end) queryBuilder = queryBuilder.lte(resource.order, end); if (search && name === 'ventas') queryBuilder = queryBuilder.ilike('observation', `%${search}%`); const page = Math.max(1, Number(request.query.page || 1)); const pageSize = Math.min(100, Math.max(1, Number(request.query.pageSize || 100))); queryBuilder = queryBuilder.range((page - 1) * pageSize, page * pageSize - 1);
+  const result = await queryBuilder; if (result.error) throw result.error; let rows = result.data; if (name === 'compras') rows = await itemNames(await itemNames(rows, 'category_id', 'categoria'), 'payment_method_id', 'forma_pago'); if (name === 'gastos') rows = await itemNames(rows, 'expense_type_id', 'tipo'); const map = { ventas: toLegacySale, compras: (row) => ({ id: row.id, fecha: row.purchase_date, categoria: row.categoria || '—', proveedor: row.supplier_or_invoice, observacion: row.detail, valor: row.amount, forma_pago: row.forma_pago, created_at: row.created_at }), inventarios: toLegacyInventory, gastos: (row) => ({ id: row.id, fecha: row.expense_date, tipo: row.tipo || '—', observacion: row.observation, valor: row.amount, created_at: row.created_at }) }; return { data: rows.map(map[name]), meta: { page, pageSize, total: result.count || 0 } };
+}
+
+app.get('/api/health', (_request, response) => response.json({ ok: true, service: 'carnes-el-porvenir-api' }));
+app.get('/api/v1/:resource', async (request, response) => { try { const result = await query(request.params.resource, request); responseData(response, result.data, result.meta); } catch (error) { report(error, response, request); } });
+app.get('/api/:resource', async (request, response) => { try { if (request.params.resource === 'backup') { const backup = {}; for (const name of Object.keys(resources)) backup[name] = (await query(name, request)).data; return responseData(response, { schemaVersion: 1, exportedAt: new Date().toISOString(), ...backup }); } response.json((await query(request.params.resource, request)).data); } catch (error) { report(error, response, request); } });
+async function create(request, response) { try { const name = request.params.resource; const resource = resourceFor(name); const payload = name === 'listas' ? { business_id: businessId, item_type: listTypeMap[request.body.tipo] || request.body.tipo, name: request.body.valor?.trim(), normalized_name: request.body.valor?.trim().toLowerCase(), is_system: false } : await prepare(name, request.body); if (name === 'listas') validate(name, request.body); await assertDateNotBeforeLastClose(name, payload); await assertMovementEditable(name, payload); const result = await supabase.from(resource.table).insert(payload).select().single(); if (result.error) throw result.error; response.status(201).json(name === 'listas' ? toLegacyList(result.data) : result.data); } catch (error) { report(error, response, request); } }
+app.post(['/api/:resource','/api/v1/:resource'], create);
+app.delete(['/api/v1/:resource/bulk','/api/:resource/bulk'], async (request, response) => { try { const resource = resourceFor(request.params.resource); const ids = [...new Set(Array.isArray(request.body?.ids) ? request.body.ids : [])]; if (!ids.length || ids.length > 100) fail(400, 'VALIDATION_ERROR', 'Selecciona entre 1 y 100 registros.'); let queryBuilder = supabase.from(resource.table).delete().in('id', ids).eq('business_id', businessId); if (request.params.resource === 'listas') queryBuilder = queryBuilder.eq('is_system', false); const result = await queryBuilder; if (result.error) throw result.error; response.json({ data: { deleted: ids.length }, error: null, meta: {} }); } catch (error) { report(error, response, request); } });
+app.patch(['/api/:resource/:id','/api/v1/:resource/:id'], async (request, response) => { try { const name = request.params.resource; const resource = resourceFor(name); const existing = await supabase.from(resource.table).select('*').eq('id', request.params.id).eq('business_id', businessId).single(); if (existing.error) throw existing.error; const payload = name === 'listas' ? { name: request.body.valor?.trim(), normalized_name: request.body.valor?.trim().toLowerCase() } : await prepare(name, request.body); await assertDateNotBeforeLastClose(name, payload); await assertMovementEditable(name, payload); const result = await supabase.from(resource.table).update(payload).eq('id', request.params.id).eq('business_id', businessId).select().single(); if (result.error) throw result.error; response.json(name === 'listas' ? toLegacyList(result.data) : result.data); } catch (error) { report(error, response, request); } });
+app.delete(['/api/:resource/:id','/api/v1/:resource/:id'], async (request, response) => { try { const name = request.params.resource; const resource = resourceFor(name); const existing = await supabase.from(resource.table).select('*').eq('id', request.params.id).eq('business_id', businessId).single(); if (existing.error) throw existing.error; await assertMovementEditable(name, existing.data); const result = await supabase.from(resource.table).delete().eq('id', request.params.id).eq('business_id', businessId); if (result.error) throw result.error; response.status(204).end(); } catch (error) { report(error, response, request); } });
+app.post('/api/backup/import', async (request, response) => { try { if (request.body?.schemaVersion !== 1) fail(400, 'VALIDATION_ERROR', 'El respaldo no es compatible.'); for (const name of ['ventas','compras','inventarios','gastos']) for (const row of request.body[name] || []) { const result = await supabase.from(resources[name].table).upsert(await prepare(name, row)); if (result.error) throw result.error; } response.json({ data: { imported: true }, error: null, meta: {} }); } catch (error) { report(error, response, request); } });
+app.use((error, request, response, _next) => report(error, response, request));
+app.listen(port, () => console.log(`API Carnes El Porvenir: http://localhost:${port}`));
