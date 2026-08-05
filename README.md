@@ -1,10 +1,55 @@
-# Carnes El Porvenir — Curso práctico de desarrollo web
+# Carnes El Porvenir — Construcción guiada de una aplicación web desde cero
 
-Este proyecto es un sistema administrativo para una carnicería. Permite registrar ventas, compras y gastos; administrar sesiones de inventario; cerrar cuadres de caja; calcular costo de ventas y mostrar utilidades.
+Vamos a construir, comprender, probar y publicar un sistema administrativo para una carnicería.
 
-Este README es un curso de aprendizaje basado en el proyecto real. Su objetivo no es únicamente ejecutar comandos, sino comprender qué hace cada parte, por qué existe y cómo investigar un problema.
+Esta no es solamente una documentación del sistema terminado. Es una clase acompañada: cada etapa nace de una necesidad del negocio y termina preparando la siguiente. El proyecto real ya existe en esta carpeta, así que aprenderemos reconstruyendo el proceso y comprobando cada explicación en sus archivos verdaderos.
 
-> **Cómo estudiar:** lee un capítulo, realiza la acción indicada, observa el resultado y después continúa.
+No necesitas saber programar, usar React, Node.js, Supabase, Git o una terminal. Cuando aparezca una palabra técnica, la explicaremos dentro del problema que estamos resolviendo.
+
+El hilo conductor será:
+
+```text
+Necesidad → explicación → ubicación → acción → código → comprobación → siguiente necesidad
+```
+
+> **Cómo estudiar:** antes de ejecutar algo, identifica qué problema resuelve, en qué carpeta estás y qué resultado esperas. Después comprueba lo ocurrido.
+
+## Cómo trabajar cada proceso
+
+En cada fase busca estas respuestas:
+
+1. ¿Qué vamos a construir?
+2. ¿Para qué lo necesita la carnicería?
+3. ¿Estamos en Chrome, Visual Studio Code, PowerShell, Supabase, GitHub o Render?
+4. ¿Qué carpeta y archivo participan?
+5. ¿Qué comando o código vamos a ejecutar?
+6. ¿Qué recibe y qué produce?
+7. ¿Qué ocurrió internamente?
+8. ¿Cómo comprobamos que funcionó?
+9. ¿Qué necesidad aparece después?
+
+## Ruta cronológica de construcción
+
+```text
+1. Comprender ventas, compras, gastos, inventario y cuadres.
+2. Dividir pantallas, control, comunicación y almacenamiento.
+3. Preparar Windows, Visual Studio Code, Node.js, npm y Git.
+4. Crear la carpeta y revisar la estructura.
+5. Crear la primera pantalla con React y Vite.
+6. Dividir la interfaz en componentes.
+7. Construir el formulario de ventas.
+8. Descubrir por qué necesitamos servidor y base de datos.
+9. Crear Express y probar /api/health.
+10. Conectar frontend y backend mediante api.js.
+11. Crear tablas en Supabase con migraciones.
+12. Guardar una venta completa.
+13. Repetir el patrón para compras y gastos.
+14. Construir inventarios, sesiones y cuadres.
+15. Calcular costo de ventas y utilidad.
+16. Construir dashboard y reportes.
+17. Continuar con login y seguridad pendiente.
+18. Revisar responsive, pruebas, Git y publicación.
+```
 
 ## Índice
 
@@ -37,7 +82,7 @@ Este README es un curso de aprendizaje basado en el proyecto real. Su objetivo n
 27. [Cómo hacer una mejora](#27-cómo-hacer-una-mejora)
 28. [Ruta de aprendizaje](#28-ruta-de-aprendizaje)
 29. [Ejercicios seguros](#29-ejercicios-seguros)
-30. [Preguntas y glosario](#30-preguntas-y-glosario)
+30. [Preguntas para comprobar la construcción](#30-preguntas-para-comprobar-la-construcción)
 31. [Mapa mental y competencias](#31-mapa-mental-y-competencias)
 32. [Ya no estás empezando desde cero](#32-ya-no-estás-empezando-desde-cero)
 
@@ -1227,7 +1272,7 @@ Cada ejercicio debe responder: ¿este cambio ocurrió únicamente en frontend o 
 
 ---
 
-## 30. Preguntas y glosario
+## 30. Preguntas para comprobar la construcción
 
 Intenta responder antes de leer la solución.
 
@@ -1266,33 +1311,6 @@ Express recibe y valida, Supabase guarda y el frontend recibe la respuesta.
 
 localStorage pertenece a un navegador; Supabase conserva datos en una base de datos compartida y controlada.
 </details>
-
-### Glosario
-
-- **API:** interfaz que permite comunicación entre programas.
-- **Backend:** código del servidor que controla reglas y datos.
-- **Base de datos:** sistema que conserva información organizada.
-- **Build:** preparación de archivos para producción.
-- **Componente:** pieza reutilizable de una interfaz React.
-- **CORS:** regla sobre qué orígenes pueden llamar a una API.
-- **Endpoint:** dirección específica de una API.
-- **Estado:** información que una interfaz recuerda.
-- **Frontend:** interfaz utilizada por el usuario.
-- **Git:** sistema de control de versiones.
-- **GitHub:** servicio para alojar repositorios Git.
-- **JSON:** formato para intercambiar datos.
-- **Middleware:** función que participa en una solicitud.
-- **Migración:** archivo que describe un cambio de base de datos.
-- **Node.js:** entorno para ejecutar JavaScript fuera del navegador.
-- **npm:** administrador de paquetes de Node.js.
-- **PostgreSQL:** sistema de base de datos relacional.
-- **Props:** datos que recibe un componente React.
-- **RLS:** políticas de seguridad por fila.
-- **Ruta:** método HTTP más dirección.
-- **Sesión:** estado de inventario o autenticación.
-- **Supabase:** plataforma que incluye PostgreSQL.
-- **Token:** credencial que representa una sesión.
-- **Vite:** herramienta de desarrollo y compilación frontend.
 
 ---
 
