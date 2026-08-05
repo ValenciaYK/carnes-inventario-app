@@ -1,1439 +1,1142 @@
-# Carnes El Porvenir — Construcción guiada de una aplicación web desde cero
+# Carnes El Porvenir — Construcción guiada del sistema desde cero
 
-Vamos a construir, comprender, probar y publicar un sistema administrativo para una carnicería.
+Vamos a construir un sistema administrativo para una carnicería.
 
-Esta no es solamente una documentación del sistema terminado. Es una clase acompañada: cada etapa nace de una necesidad del negocio y termina preparando la siguiente. El proyecto real ya existe en esta carpeta, así que aprenderemos reconstruyendo el proceso y comprobando cada explicación en sus archivos verdaderos.
+No comenzaremos definiendo tecnologías de memoria. Primero entenderemos el negocio, después crearemos una pantalla, luego necesitaremos guardar una venta y construiremos las demás partes para resolver ese problema.
 
-No necesitas saber programar, usar React, Node.js, Supabase, Git o una terminal. Cuando aparezca una palabra técnica, la explicaremos dentro del problema que estamos resolviendo.
+El recorrido será siempre:
 
-El hilo conductor será:
+~~~text
+Necesidad
+→ decisión
+→ ubicación
+→ acción
+→ código
+→ explicación
+→ ejecución
+→ comprobación
+→ siguiente necesidad
+~~~
 
-```text
-Necesidad → explicación → ubicación → acción → código → comprobación → siguiente necesidad
-```
+Esta guía es para una persona que nunca ha programado. Cada palabra técnica aparece cuando necesitamos utilizarla. El proyecto real ya existe en esta carpeta; lo estudiaremos como referencia y comprobaremos los archivos reales.
 
-> **Cómo estudiar:** antes de ejecutar algo, identifica qué problema resuelve, en qué carpeta estás y qué resultado esperas. Después comprueba lo ocurrido.
+# Parte 1. Entendemos qué necesita la carnicería
 
-## Cómo trabajar cada proceso
+Vamos a crear un sistema administrativo para Carnes El Porvenir.
 
-En cada fase busca estas respuestas:
+Antes de programar necesitamos observar el trabajo real:
 
-1. ¿Qué vamos a construir?
-2. ¿Para qué lo necesita la carnicería?
-3. ¿Estamos en Chrome, Visual Studio Code, PowerShell, Supabase, GitHub o Render?
-4. ¿Qué carpeta y archivo participan?
-5. ¿Qué comando o código vamos a ejecutar?
-6. ¿Qué recibe y qué produce?
-7. ¿Qué ocurrió internamente?
-8. ¿Cómo comprobamos que funcionó?
-9. ¿Qué necesidad aparece después?
+- Se realizan ventas.
+- Se compra mercancía.
+- Se pagan gastos.
+- Se cuenta el inventario.
+- Se cierra un período.
+- Se calcula la utilidad.
+- Debe protegerse la información financiera.
 
-## Ruta cronológica de construcción
+Un requerimiento es una necesidad que el programa debe cumplir. En esta etapa basta con usar esa palabra:
 
-```text
-1. Comprender ventas, compras, gastos, inventario y cuadres.
-2. Dividir pantallas, control, comunicación y almacenamiento.
-3. Preparar Windows, Visual Studio Code, Node.js, npm y Git.
-4. Crear la carpeta y revisar la estructura.
-5. Crear la primera pantalla con React y Vite.
-6. Dividir la interfaz en componentes.
-7. Construir el formulario de ventas.
-8. Descubrir por qué necesitamos servidor y base de datos.
-9. Crear Express y probar /api/health.
-10. Conectar frontend y backend mediante api.js.
-11. Crear tablas en Supabase con migraciones.
-12. Guardar una venta completa.
-13. Repetir el patrón para compras y gastos.
-14. Construir inventarios, sesiones y cuadres.
-15. Calcular costo de ventas y utilidad.
-16. Construir dashboard y reportes.
-17. Continuar con login y seguridad pendiente.
-18. Revisar responsive, pruebas, Git y publicación.
-```
+~~~text
+El sistema debe permitir registrar ventas.
+El sistema debe permitir registrar compras y gastos.
+El sistema debe controlar el inventario.
+El sistema debe cerrar un período y calcular su resultado.
+El sistema debe impedir modificar períodos cerrados.
+~~~
 
-## Índice
+## Qué vamos a hacer
 
-1. [Bienvenida y objetivo](#1-bienvenida-y-objetivo)
-2. [El problema del negocio](#2-el-problema-del-negocio)
-3. [Qué es una aplicación web](#3-qué-es-una-aplicación-web)
-4. [Frontend, backend, API y base de datos](#4-frontend-backend-api-y-base-de-datos)
-5. [Cuándo se necesita un backend](#5-cuándo-se-necesita-un-backend)
-6. [Herramientas del proyecto](#6-herramientas-del-proyecto)
-7. [Aprender PowerShell](#7-aprender-powershell)
-8. [Estructura real del proyecto](#8-estructura-real-del-proyecto)
-9. [Ejecutar frontend y backend](#9-ejecutar-frontend-y-backend)
-10. [Entender React](#10-entender-react)
-11. [Entender Node.js y Express](#11-entender-nodejs-y-express)
-12. [Entender la API](#12-entender-la-api)
-13. [Supabase y PostgreSQL](#13-supabase-y-postgresql)
-14. [Variables de entorno y secretos](#14-variables-de-entorno-y-secretos)
-15. [Recorrido de una venta](#15-recorrido-de-una-venta)
-16. [Dashboard y reportes](#16-dashboard-y-reportes)
-17. [Cuadre e inventario](#17-cuadre-e-inventario)
-18. [Módulos del sistema](#18-módulos-del-sistema)
-19. [Cálculos financieros](#19-cálculos-financieros)
-20. [Validaciones](#20-validaciones)
-21. [Login y seguridad futura](#21-login-y-seguridad-futura)
-22. [Diseño responsive](#22-diseño-responsive)
-23. [Pruebas y calidad](#23-pruebas-y-calidad)
-24. [Investigar errores](#24-investigar-errores)
-25. [Git y GitHub](#25-git-y-github)
-26. [Publicar la aplicación](#26-publicar-la-aplicación)
-27. [Cómo hacer una mejora](#27-cómo-hacer-una-mejora)
-28. [Ruta de aprendizaje](#28-ruta-de-aprendizaje)
-29. [Ejercicios seguros](#29-ejercicios-seguros)
-30. [Preguntas para comprobar la construcción](#30-preguntas-para-comprobar-la-construcción)
-31. [Mapa mental y competencias](#31-mapa-mental-y-competencias)
-32. [Ya no estás empezando desde cero](#32-ya-no-estás-empezando-desde-cero)
+Escribir una lista de necesidades antes de elegir herramientas.
 
----
+## Dónde hacerlo
 
-## 1. Bienvenida y objetivo
+Abre Visual Studio Code y, en la carpeta del proyecto, abre `planning.md`. También puedes escribir estas necesidades en una hoja.
 
-Desarrollar software significa transformar una necesidad en una solución que una computadora pueda ejecutar. En este proyecto la necesidad es administrativa: la carnicería necesita registrar movimientos, conservarlos y conocer sus resultados financieros.
+## Qué aprendemos
 
-Al terminar esta guía deberías poder explicar:
+Programar comienza comprendiendo un problema. React, Node.js y Supabase aparecerán después, cuando los necesitemos.
 
-- Qué es una aplicación web.
-- Qué hacen el frontend, el backend, la API y la base de datos.
-- Cómo viaja una venta desde el formulario hasta Supabase.
-- Cómo se calcula la utilidad con inventario.
-- Cómo se prueban y publican los cambios.
-- Qué hacer cuando aparece un error.
+## Ejercicio
 
-No necesitas conocer React, JavaScript, Node.js, Express, PostgreSQL, Git o GitHub. Cada concepto aparecerá cuando lo necesitemos para entender una parte real.
+Escribe qué información entra al sistema y qué resultado debe mostrar. Pregunta: ¿estás describiendo una necesidad o una tecnología?
 
-> **Cómo recordarlo:** el frontend muestra, el backend controla y la base de datos conserva.
+# Parte 2. Planeamos cómo dividirlo
 
----
+Ya conocemos la necesidad. Ahora debemos dividir el sistema para que cada parte tenga una responsabilidad.
 
-## 2. El problema del negocio
+~~~text
+Pantallas para el usuario
+        ↓
+Control de las operaciones
+        ↓
+Lugar donde se conserva la información
+~~~
 
-En un día la carnicería puede comprar carne, vender productos, pagar gastos y hacer un conteo de inventario. Si todo queda en papeles, pueden perderse facturas, confundirse fechas o calcularse mal la utilidad.
+Cuando construyamos esas partes usaremos estos nombres:
 
-La aplicación organiza estas operaciones:
+- Pantallas = frontend.
+- Control = backend.
+- Almacenamiento = base de datos.
+- Comunicación entre partes = API.
 
-```text
-Venta → Compra → Gasto → Inventario → Cuadre → Resultado financiero
-```
+No profundizaremos todavía. Solo necesitamos el mapa:
 
-Antes de programar, un desarrollador pregunta:
+1. Crear la interfaz.
+2. Crear un formulario de venta.
+3. Crear un servidor.
+4. Crear las tablas.
+5. Conectar el formulario.
+6. Repetir el patrón para compras, gastos e inventario.
+7. Construir el cuadre.
+8. Calcular resultados.
+9. Proteger, probar y publicar.
 
-```text
-¿Qué datos necesitamos guardar?
-¿Qué campos son obligatorios?
-¿Qué puede salir mal?
-¿Quién puede cambiar un dato?
-¿Cómo comprobaremos que funcionó?
-```
+Separar responsabilidades evita que una sola pantalla tenga que mostrar, guardar, validar y proteger todo.
 
-### Ejercicio de observación
+# Parte 3. Preparamos el computador
 
-Escribe en una hoja los campos que debería tener una venta y los campos de una compra. Después compáralos con los formularios del sistema.
+## Instalar Visual Studio Code
 
----
+Necesitamos un lugar donde crear y organizar archivos de código.
 
-## 3. Qué es una aplicación web
+1. Abre Google Chrome.
+2. Busca el sitio oficial de Visual Studio Code.
+3. Descarga la versión para Windows.
+4. Instálala.
+5. Abre Visual Studio Code.
 
-Una aplicación web es un programa al que accedemos mediante un navegador. Parte del código se ejecuta en el navegador y otra parte en un servidor.
+Visual Studio Code es el editor; no es todavía el sistema.
 
-```text
-Navegador
-   ↓ solicita archivos
-Frontend publicado
-   ↓ ejecuta React
-Backend/API
-   ↓ consulta datos
-Supabase/PostgreSQL
-```
+## Instalar Node.js y comprobar npm
 
-En desarrollo usamos:
+Necesitamos ejecutar JavaScript fuera del navegador. Descarga Node.js desde su sitio oficial.
 
-```text
-http://localhost:5173  frontend
-http://localhost:3001  backend
-```
+Abre PowerShell desde el menú Inicio y escribe:
 
-`localhost` significa “este computador”. Que algo funcione ahí no significa que ya esté disponible en internet.
-
----
-
-## 4. Frontend, backend, API y base de datos
-
-Usaremos una analogía de la carnicería y después el nombre técnico:
-
-| Analogía | Nombre técnico | Función |
-| --- | --- | --- |
-| Mostrador | Frontend | Interfaz que ve el usuario |
-| Oficina administrativa | Backend | Reglas y procesamiento |
-| Mensajero | API | Lleva solicitudes y respuestas |
-| Archivo contable | Base de datos | Conserva registros |
-| Cerradura | Autenticación | Comprueba quién entra |
-| Historial | Git | Guarda versiones del código |
-
-### Frontend
-
-Está en `frontend/`. Muestra páginas, formularios, tablas y gráficos. Utiliza React y Vite.
-
-### Backend
-
-Está en `backend/`. Valida datos, consulta Supabase y aplica reglas como impedir movimientos de períodos cerrados.
-
-### API
-
-Es el conjunto de direcciones que permite que frontend y backend se comuniquen.
-
-### Base de datos
-
-Conserva la información para que no dependa de una sola pestaña o computador.
-
-```text
-Usuario → Formulario React → api.js → Express → Supabase
-       ← Pantalla actualizada ← JSON ← Respuesta ← PostgreSQL
-```
-
----
-
-## 5. Cuándo se necesita un backend
-
-Una calculadora puede funcionar solo con frontend porque el resultado es temporal. `localStorage` puede recordar preferencias en un navegador, pero no es una buena solución para datos financieros compartidos.
-
-Este sistema necesita backend porque debe:
-
-- Compartir datos entre dispositivos.
-- Conservar historial.
-- Aplicar reglas financieras.
-- Proteger claves privadas.
-- Bloquear períodos cerrados.
-- Controlar acceso en el servidor.
-
-| Necesidad | Solo frontend | Backend y base de datos |
-| --- | ---: | ---: |
-| Cambiar colores | Sí | No es necesario |
-| Sumar temporalmente | Sí | No es necesario |
-| Guardar ventas empresariales | No recomendado | Sí |
-| Compartir información | No | Sí |
-| Proteger claves privadas | No | Sí |
-| Bloquear cuadres cerrados | No es suficiente | Sí |
-
----
-
----
-
-## 6. Herramientas del proyecto
-
-### Visual Studio Code
-
-Es el editor donde leemos y modificamos archivos. La terminal se utiliza junto con el editor para ejecutar procesos.
-
-### Node.js
-
-Permite ejecutar JavaScript fuera del navegador. El backend funciona con Node.js.
-
-```powershell
+~~~powershell
 node --version
-```
-
-### npm
-
-Es el administrador de paquetes de Node.js. Lee `package.json` y descarga dependencias.
-
-```powershell
 npm --version
-```
+~~~
 
-### Git y GitHub
+`node --version` muestra la versión de Node.js. `npm --version` muestra la versión de npm. Un número indica que la instalación fue encontrada.
 
-Git guarda versiones localmente. GitHub aloja una copia remota del repositorio.
+npm será necesario para instalar las dependencias y ejecutar los scripts de `package.json`.
 
-```powershell
+Si PowerShell bloquea `npm.ps1`, usa `npm.cmd` con los mismos argumentos, por ejemplo `npm.cmd install`. El bloqueo pertenece a la política de Windows, no al código.
+
+## Instalar Git
+
+Necesitamos guardar puntos de control del código.
+
+Instala Git y comprueba en PowerShell:
+
+~~~powershell
 git --version
-```
+~~~
 
-### Supabase
+Más adelante explicaremos Git cuando ya tengamos cambios que guardar.
 
-Proporciona PostgreSQL y otros servicios, incluida autenticación futura.
+# Parte 4. Creamos la carpeta principal
 
-### Render
+## Abrir el proyecto
 
-Puede ejecutar el backend Express en internet con `npm start`.
+En Visual Studio Code:
 
-> **Consejo:** instalar una herramienta no basta. Ejecuta su comando de versión para comprobar que el terminal la encuentra.
+1. Selecciona `Archivo > Abrir carpeta`.
+2. Busca `C:\Users\USUARIO\workspace\carnes-inventario-app`.
+3. Presiona `Seleccionar carpeta`.
+4. Selecciona `Terminal > Nueva terminal`.
 
----
+La terminal ejecuta instrucciones. En este proyecto utilizaremos PowerShell.
 
-## 7. Aprender PowerShell
+## Conocer la ubicación
 
-PowerShell permite controlar el computador escribiendo comandos.
+En PowerShell:
 
-### Ubicación y archivos
-
-```powershell
+~~~powershell
 Get-Location
+~~~
+
+Este comando muestra la carpeta actual. Para trabajar desde la raíz debe terminar en `carnes-inventario-app`.
+
+Muestra archivos:
+
+~~~powershell
 Get-ChildItem -Force
-```
+~~~
 
-`Get-Location` muestra la carpeta actual. `Get-ChildItem` lista archivos; `-Force` incluye archivos ocultos como `.env`.
+`-Force` incluye archivos ocultos, como `.gitignore`.
 
-### Cambiar de carpeta
+Navega:
 
-```powershell
+~~~powershell
 cd frontend
 cd ..
 cd .
-```
-
-`cd` significa *change directory*. `..` es la carpeta padre y `.` es la carpeta actual, por lo que `cd .` no cambia de ubicación.
-
-### Crear una carpeta de práctica
-
-Desde un lugar seguro:
-
-```powershell
-mkdir practica-terminal
-cd practica-terminal
-Get-Location
-cd ..
-```
-
-`mkdir` significa *make directory*.
-
-### Abrir VS Code
-
-Si el comando está instalado:
-
-```powershell
+mkdir practica
 code .
-```
+~~~
 
-El punto indica que se abrirá la carpeta actual.
+- `cd frontend` entra en frontend.
+- `cd ..` vuelve a la carpeta padre.
+- `cd .` significa permanecer aquí.
+- `mkdir practica` crea una carpeta.
+- `code .` abre la carpeta actual en Visual Studio Code.
 
-### Detener un proceso
+`..` significa padre y `.` significa carpeta actual. Un comando puede fallar si estás en el lugar equivocado.
 
-Cuando Vite o Node.js ocupen la terminal, presiona `Ctrl + C`.
+## Estructura real
 
-> **Hábito profesional:** antes de ejecutar un comando, comprueba la carpeta con `Get-Location`.
-
----
-
-## 8. Estructura real del proyecto
-
-```text
+~~~text
 carnes-inventario-app/
-├── .github/workflows/deploy-pages.yml
-├── backend/
-│   ├── .env.example
-│   ├── package.json
-│   ├── package-lock.json
-│   └── src/
-│       ├── server.js
-│       ├── validation.js
-│       ├── cuadres.js
-│       ├── cuadreFinance.js
-│       ├── financial.js
-│       ├── supabase.js
-│       ├── swagger.js
-│       └── *.test.js
 ├── frontend/
-│   ├── .env
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── vite.config.js
-│   └── src/
-│       ├── App.jsx
-│       ├── api.js
-│       ├── components/
-│       ├── lib/
-│       └── pages/
+├── backend/
 ├── supabase/
-│   ├── migrations/
-│   ├── seed.sql
-│   └── demo_julio_2026.sql
+├── .github/
 ├── .gitignore
 ├── planning.md
 └── README.md
-```
+~~~
 
-### Cómo leer un archivo desconocido
+- `frontend` contendrá lo que el usuario ve.
+- `backend` controlará solicitudes y reglas.
+- `supabase` conservará migraciones SQL.
+- `.github` automatizará la publicación.
+- `README.md` contiene esta clase.
 
-En `App.jsx` busca:
+# Parte 5. Mostramos la primera pantalla
 
-1. Importaciones.
-2. Componente principal.
-3. Estado.
-4. Efectos.
-5. Funciones internas.
-6. Condiciones.
-7. Componentes hijos.
-8. Exportación.
+El empleado necesita ver el nombre de la carnicería. La parte visible de una aplicación se llama frontend.
 
-En `server.js` busca:
+## Dónde entrar
 
-1. Importaciones.
-2. Configuración.
-3. Variables de entorno.
-4. Middleware.
-5. Rutas.
-6. Validación.
-7. Consulta.
-8. Respuesta.
-9. Manejo de errores.
+En Visual Studio Code abre `frontend/package.json`. Después utiliza una terminal situada dentro de `frontend`:
 
-Separar responsabilidades hace más sencillo probar y modificar el proyecto.
-
----
-
-## 9. Ejecutar frontend y backend
-
-### Frontend
-
-Desde `frontend/`:
-
-```powershell
+~~~powershell
+cd C:\Users\USUARIO\workspace\carnes-inventario-app\frontend
 npm install
 npm run dev
-```
+~~~
 
-`npm install` lee `package.json` y crea `node_modules/`. `npm run dev` ejecuta Vite, normalmente en `http://localhost:5173`.
+`npm install` lee `package.json`, descarga dependencias y crea `node_modules`. `npm run dev` ejecuta el script real `vite`.
 
-### Backend
+Abre Chrome en:
 
-En otra terminal, desde `backend/`:
+~~~text
+http://localhost:5173
+~~~
 
-```powershell
-npm install
-npm run dev
-```
+`localhost` es este computador. `5173` es el puerto de Vite.
 
-El script real ejecuta `node --watch src/server.js`, normalmente en `http://localhost:3001`.
-
-### Dos terminales
-
-```text
-Terminal 1: backend, puerto 3001
-Terminal 2: frontend, puerto 5173
-```
-
-Si solo ejecutas frontend, las solicitudes a la API fallarán. Si solo ejecutas backend, la API puede responder pero no tendrás la interfaz.
-
-### Comprobaciones
+## Archivos que participan
 
 Abre:
 
-```text
-http://localhost:5173
+~~~text
+frontend/index.html
+frontend/src/main.jsx
+frontend/src/App.jsx
+~~~
+
+`main.jsx` conecta React con la página. `App.jsx` organiza la aplicación. React es la herramienta que usaremos para describir la interfaz mediante componentes.
+
+Qué ocurrió:
+
+1. Vite inició un servidor local.
+2. Chrome pidió los archivos.
+3. React se ejecutó en el navegador.
+4. `App.jsx` produjo la pantalla.
+
+## Comprobar
+
+Chrome debe mostrar la aplicación. Si no aparece:
+
+- Confirma que la terminal sigue activa.
+- Revisa que estés en frontend.
+- Comprueba `http://localhost:5173`.
+- Lee el mensaje de Vite.
+
+Ya tenemos pantalla, pero todavía no tenemos un formulario organizado.
+
+# Parte 6. Dividimos la pantalla en piezas
+
+La aplicación tendrá botones, tarjetas, tablas y modales. Si todo estuviera en un solo archivo, sería difícil modificarlo.
+
+Un componente es una pieza reutilizable de la interfaz. JSX es la forma de escribir estructura parecida a HTML dentro de JavaScript.
+
+## Archivos reales
+
+Abre:
+
+~~~text
+frontend/src/components/AppShell.jsx
+frontend/src/components/DataTable.jsx
+frontend/src/components/MetricCard.jsx
+frontend/src/components/RecordModal.jsx
+frontend/src/pages/ResourcePage.jsx
+~~~
+
+- `AppShell` organiza la estructura.
+- `DataTable` muestra registros.
+- `MetricCard` muestra un indicador.
+- `RecordModal` contiene un formulario modal.
+- `ResourcePage` reutiliza el patrón de una página.
+
+Una importación trae un componente. Una exportación permite que otro archivo lo use.
+
+## Props
+
+Una prop es un dato que un componente recibe:
+
+~~~jsx
+function Saludo({ nombre }) {
+  return <p>Hola, {nombre}</p>;
+}
+~~~
+
+El componente recibe `nombre` y muestra un texto. Una tarjeta puede recibir título y valor.
+
+## Ejercicio
+
+En `frontend/src/App.jsx` cambia temporalmente un título. Comprueba Chrome y restáuralo.
+
+Pregunta: ¿este cambio necesita backend? No, porque solo cambia la pantalla.
+
+# Parte 7. Creamos el formulario de ventas
+
+Ya podemos mostrar elementos. Ahora necesitamos que el empleado escriba una venta.
+
+## Diseñar los datos
+
+Una venta tendrá:
+
+- Fecha.
+- Cerdo.
+- Res.
+- Chorizos.
+- Ahumada.
+- Pollo.
+- Varios.
+- Observación.
+- Botón Guardar.
+
+Abre:
+
+~~~text
+frontend/src/pages/ResourcePage.jsx
+frontend/src/components/RecordModal.jsx
+~~~
+
+## Recordar lo que el usuario escribe
+
+React necesita memoria temporal. Esa memoria se llama estado.
+
+~~~jsx
+const [ventas, setVentas] = useState([]);
+~~~
+
+- `ventas` es el valor.
+- `setVentas` lo actualiza.
+- `useState` crea el estado.
+- `[]` indica una lista inicialmente vacía.
+
+Un evento es algo que ocurre en la interfaz. `onChange` ocurre cuando cambia un campo; `onSubmit` cuando se envía el formulario.
+
+~~~jsx
+<input
+  value={form.fecha}
+  onChange={(event) => setForm({ ...form, fecha: event.target.value })}
+/>
+~~~
+
+Mientras el usuario escribe, el evento actualiza el estado. Al presionar Guardar, el formulario puede validar campos básicos.
+
+Todavía es memoria del navegador; no es almacenamiento permanente.
+
+# Parte 8. Descubrimos por qué necesitamos backend
+
+Ya tenemos un formulario, pero aún existe un problema:
+
+- Si cerramos la página, podemos perder los datos.
+- Otro computador no conoce ese estado.
+- No existe historial compartido.
+- El navegador no debe decidir solo las reglas financieras.
+
+`localStorage` puede guardar preferencias locales, pero no debe ser el almacenamiento financiero principal.
+
+Necesitamos una parte que reciba la venta, revise reglas y la guarde. Esa parte se llama backend.
+
+# Parte 9. Creamos el servidor
+
+El backend se ejecuta en un servidor. Node.js permite ejecutar JavaScript allí y Express ayuda a crear rutas.
+
+Un puerto identifica un servicio:
+
+- Frontend: `5173`.
+- Backend: `3001`.
+
+## Dónde entrar y qué ejecutar
+
+Abre una segunda terminal:
+
+~~~powershell
+cd C:\Users\USUARIO\workspace\carnes-inventario-app\backend
+npm install
+npm run dev
+~~~
+
+El script real es:
+
+~~~json
+"dev": "node --watch src/server.js"
+~~~
+
+`npm install` instala dependencias del backend. `npm run dev` inicia Node y observa cambios. La terminal permanece ocupada porque el servidor está funcionando.
+
+Detén el proceso con:
+
+~~~text
+Ctrl + C
+~~~
+
+## Comprobar el servidor
+
+Abre Chrome en:
+
+~~~text
 http://localhost:3001/api/health
-```
+~~~
 
-Desde `backend/` ejecuta:
+`backend/src/server.js` contiene `GET /api/health`. La respuesta esperada es parecida a:
 
-```powershell
-npm test
-```
+~~~json
+{ "ok": true, "service": "carnes-el-porvenir-api" }
+~~~
 
-Desde `frontend/` ejecuta:
+Una ruta es una dirección del servidor. Una solicitud pide algo; una respuesta devuelve el resultado. JSON es el formato estructurado que viaja entre las partes.
 
-```powershell
-npm run build
-```
+# Parte 10. Enviamos la venta mediante la API
 
-`npm test` verifica cálculos. `npm run build` comprueba que Vite pueda preparar producción.
+Tenemos pantalla y servidor, pero están separados. Necesitamos comunicación.
 
-### Errores frecuentes
+Una API es el conjunto de direcciones y reglas para que dos programas se comuniquen. HTTP organiza la solicitud y la respuesta.
 
-- `npm` no se reconoce: Node.js no está instalado o no está en el PATH.
-- `ERR_CONNECTION_REFUSED`: el servidor está apagado o usa otro puerto.
-- El frontend abre pero no carga datos: revisa `VITE_API_URL`.
-- CORS: revisa `FRONTEND_URL` del backend.
+## Dónde entrar
 
----
+Abre:
 
----
+~~~text
+frontend/src/api.js
+~~~
 
-## 10. Entender React
+La dirección local utiliza:
 
-React es una biblioteca de JavaScript para construir interfaces a partir de componentes.
+~~~js
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+~~~
 
-### Componente
+`fetch` envía solicitudes. `JSON.stringify` convierte datos de JavaScript en JSON.
 
-Un componente es una pieza reutilizable de la pantalla. Por ejemplo, `MetricCard.jsx` representa una tarjeta de indicador.
+Métodos:
 
-```jsx
-function Saludo() {
-  return <h1>Bienvenido a Carnes El Porvenir</h1>;
-}
-```
+- GET consulta.
+- POST crea.
+- PATCH modifica.
+- DELETE elimina.
 
-### JSX
+El frontend llama:
 
-JSX permite escribir una sintaxis parecida a HTML dentro de JavaScript. Vite la transforma para que el navegador pueda ejecutarla.
+~~~text
+POST /api/ventas
+~~~
 
-### Props
+El recorrido es:
 
-Las props son datos que un componente recibe:
+~~~text
+Formulario
+→ estado React
+→ api.js
+→ fetch
+→ Express
+→ validación
+→ respuesta
+→ React
+→ tabla
+~~~
 
-```jsx
-<MetricCard label="Ventas" value="$500.000" />
-```
+## Comprobar en Chrome
 
-`label` y `value` son props.
+1. Abre `http://localhost:5173`.
+2. Haz clic derecho y elige `Inspeccionar`.
+3. Abre `Network`.
+4. Registra una venta de prueba.
+5. Busca `/api/ventas`.
+6. Observa método, estado, payload y respuesta.
 
-### Estado
+Si aparece un error, revisa terminal del backend, URL de API y consola.
 
-El estado es información que el componente recuerda:
+# Parte 11. Creamos las tablas en Supabase
 
-```jsx
-const [query, setQuery] = useState('');
-```
+El backend recibe la venta, pero necesitamos guardarla permanentemente. La base de datos conserva esa información.
 
-`query` contiene el valor y `setQuery` permite cambiarlo. Cuando cambia, React puede actualizar la pantalla.
+Supabase ofrece un proyecto administrado que utiliza PostgreSQL.
 
-### Eventos y formularios
-
-```jsx
-onChange={(event) => setQuery(event.target.value)}
-```
-
-Este evento toma lo que el usuario escribe y lo guarda en el estado. Un formulario controlado recibe su valor desde ese estado.
-
-### Efectos
-
-`useEffect` permite realizar acciones relacionadas con el ciclo de vida, como cargar datos al abrir la aplicación.
-
-### Ejercicio seguro
-
-Crea en una rama un componente que muestre una frase. No lo conectes a la base de datos. El objetivo es practicar componentes, props y JSX.
-
----
-
-## 11. Entender Node.js y Express
-
-Node.js permite ejecutar JavaScript fuera del navegador. Express ayuda a construir el servidor HTTP.
-
-Un servidor espera solicitudes y devuelve respuestas:
-
-```text
-Solicitud: “dame las ventas”
-Respuesta: datos de ventas en JSON
-```
-
-En `backend/src/server.js` se configura Express, CORS, seguridad, límite de solicitudes y rutas.
-
-### Una ruta
-
-```js
-app.get('/api/health', (_request, response) => {
-  response.json({ ok: true });
-});
-```
-
-La ruta recibe una solicitud y responde JSON.
-
-### JSON
-
-JSON es un formato de texto para intercambiar datos:
-
-```json
-{
-  "fecha": "2026-08-04",
-  "valor": 350000
-}
-```
-
-### Códigos HTTP
-
-- `200`: operación correcta.
-- `201`: registro creado.
-- `204`: operación correcta sin contenido.
-- `400`: datos inválidos.
-- `401`: falta autenticación.
-- `403`: no hay permiso.
-- `404`: recurso no encontrado.
-- `409`: conflicto, por ejemplo período cerrado.
-- `500`: error inesperado.
-
-### Ejercicio seguro
-
-Abre `/api/health`, observa la respuesta y busca la ruta en `server.js`.
-
----
-
-## 12. Entender la API
-
-Los métodos HTTP expresan una intención:
-
-```text
-GET    consultar
-POST   crear
-PATCH  modificar parcialmente
-DELETE eliminar
-```
-
-Para ventas existen rutas genéricas:
-
-```text
-GET    /api/v1/ventas
-POST   /api/ventas
-PATCH  /api/ventas/:id
-DELETE /api/ventas/:id
-```
-
-`:id` es el identificador de un registro.
-
-`frontend/src/api.js` centraliza las solicitudes. Así no es necesario repetir en cada página la URL, los encabezados y el manejo de errores.
-
-Una solicitud puede tener URL, método, encabezados y cuerpo JSON. La respuesta puede tener datos, error y metadatos.
-
-### API real del proyecto
-
-```text
-GET /api/health
-GET /api/v1/:resource
-GET /api/:resource
-POST /api/:resource
-PATCH /api/:resource/:id
-DELETE /api/:resource/:id
-GET /api/cuadres-caja
-GET /api/cuadres-caja/siguiente
-POST /api/cuadres-caja/preview
-POST /api/cuadres-caja
-PATCH /api/cuadres-caja/:id
-DELETE /api/cuadres-caja/:id
-```
-
-### CORS
-
-CORS controla qué origen puede llamar al backend. En producción, `FRONTEND_URL` debe coincidir con el origen de GitHub Pages. Una ruta correcta también puede fallar si CORS está configurado con otro origen.
-
-### Ejercicio
-
-Abre las herramientas de Chrome, pestaña `Network`, recarga y observa una solicitud a `/api/v1/ventas`: método, URL, estado y respuesta.
-
----
-
-## 13. Supabase y PostgreSQL
-
-Una base de datos organiza información en tablas.
+Ahora aparecen estos conceptos porque vamos a crear tablas:
 
 - Tabla: conjunto de registros.
-- Fila: un registro, como una venta.
-- Columna: una propiedad, como fecha.
-- ID: identificador único.
+- Fila: un registro.
+- Columna: una propiedad.
+- ID: identificador.
 - Relación: vínculo entre tablas.
 
-PostgreSQL es el sistema de base de datos. Supabase administra un proyecto que incluye PostgreSQL y servicios relacionados.
+## Migraciones reales
 
-### Tablas reales
+Una migración es un archivo SQL que prepara o cambia la base de datos.
 
-Las migraciones crean `businesses`, `profiles`, `business_members`, `list_items`, `sales`, `purchases`, `inventory_periods`, `expenses`, `cuadres_caja`, `user_preferences` y `audit_logs`.
+En Visual Studio Code abre, en este orden:
 
-### Migraciones
+~~~text
+supabase/migrations/001_initial_schema.sql
+supabase/migrations/002_cuadres_caja.sql
+supabase/migrations/003_open_inventory_sessions.sql
+~~~
 
-`001_initial_schema.sql` crea tablas, restricciones, índices y políticas iniciales.
+- La primera crea la estructura inicial.
+- La segunda crea cuadres y funciones.
+- La tercera permite sesiones de inventario abiertas.
 
-`002_cuadres_caja.sql` crea cuadres, funciones SQL y reglas de períodos.
+También existen `supabase/seed.sql` y `supabase/demo_julio_2026.sql`. Revisa su contenido antes de ejecutarlos.
 
-`003_open_inventory_sessions.sql` permite que una sesión de inventario permanezca abierta hasta el cuadre.
+## Ejecutar la primera migración
 
-Una migración debe aplicarse en orden y probarse antes de producción. No se debe ejecutar `seed.sql` sobre datos reales sin revisarlo.
+1. Abre Google Chrome.
+2. Entra a Supabase.
+3. Inicia sesión.
+4. Abre el proyecto correcto.
+5. Entra a `SQL Editor`.
+6. Presiona `New query`.
+7. Regresa a Visual Studio Code.
+8. Abre `supabase/migrations/001_initial_schema.sql`.
+9. Copia el contenido.
+10. Regresa a Supabase.
+11. Pégalo en SQL Editor.
+12. Comprueba el proyecto seleccionado.
+13. Presiona `Run`.
+14. Entra a `Table Editor`.
+15. Comprueba que las tablas existan.
 
-### ¿Por qué backend propio si existe Supabase?
+Repite con las migraciones 002 y 003, en ese orden. No ejecutes SQL sobre producción sin revisar qué modifica.
 
-El backend propio centraliza cálculos, validaciones, CORS, límites de solicitudes y la clave `service_role`. Supabase conserva los datos y puede ofrecer autenticación, pero no reemplaza automáticamente todas las reglas del negocio.
+# Parte 12. Conectamos el backend con Supabase
 
----
+El backend necesita la URL y una credencial. No debemos escribirlas en el código.
 
----
+Una variable de entorno es un valor que el programa lee desde su configuración.
 
-## 14. Variables de entorno y secretos
+## Dónde entrar
 
-Una variable de entorno es una configuración entregada al proceso sin escribirla directamente en el código.
+Abre:
 
-Frontend local:
+~~~text
+backend/.env.example
+~~~
 
-```env
-VITE_API_URL=http://localhost:3001/api
-```
+Contiene nombres de ejemplo:
 
-Backend local:
-
-```env
+~~~text
 PORT=3001
 FRONTEND_URL=http://localhost:5173
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
-BUSINESS_ID=00000000-0000-0000-0000-000000000001
-```
+SUPABASE_URL=https://TU_PROYECTO.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=TU_SERVICE_ROLE_KEY
+~~~
 
-`.env.example` es una plantilla sin secretos reales. `.gitignore` evita subir `.env`, `node_modules`, `dist` y logs.
+Crea localmente `backend/.env` con tus valores reales.
 
-Todo lo que llega al frontend puede ser inspeccionado por el usuario. Por eso `SUPABASE_SERVICE_ROLE_KEY` solo debe estar en el backend o en Render.
+- `SUPABASE_URL` apunta al proyecto.
+- `SUPABASE_SERVICE_ROLE_KEY` es privada y solo va en backend o Render.
+- `FRONTEND_URL` permite CORS.
+- `PORT` configura el puerto.
 
-> **Error común:** ocultar un botón no protege la API. Las reglas importantes deben existir en backend y base de datos.
+El frontend usa `VITE_API_URL` para encontrar la API. No pongas service role en frontend ni en una variable `VITE_`: todo lo enviado al navegador puede inspeccionarse.
 
----
+Después de cambiar `.env` reinicia el backend con `Ctrl + C` y `npm run dev`.
 
-## 15. Recorrido de una venta
+# Parte 13. Guardamos una venta completa
 
-```text
-Formulario React
-→ estado del componente
+Ahora conectaremos todo.
+
+1. React muestra el formulario.
+2. El usuario escribe.
+3. El estado conserva los valores.
+4. Presiona Guardar.
+5. El frontend valida lo básico.
+6. `api.js` prepara POST.
+7. JSON viaja en el cuerpo.
+8. Express recibe.
+9. `validation.js` valida con Zod.
+10. `server.js` transforma nombres.
+11. Supabase consulta PostgreSQL.
+12. PostgreSQL guarda la fila.
+13. Express devuelve JSON.
+14. React actualiza la tabla.
+
+Archivos participantes:
+
+- `frontend/src/pages/ResourcePage.jsx`.
+- `frontend/src/components/RecordModal.jsx`.
+- `frontend/src/api.js`.
+- `backend/src/server.js`.
+- `backend/src/validation.js`.
+- `backend/src/supabase.js`.
+- `supabase/migrations/001_initial_schema.sql`.
+
+Puede fallar por backend apagado, CORS, variable faltante, JSON incorrecto, Zod, tabla inexistente o período cerrado.
+
+Comprueba Network, el código HTTP, la terminal y Table Editor.
+
+# Parte 14. Consultamos, editamos y eliminamos ventas
+
+Ya podemos crear. Ahora necesitamos consultar:
+
+~~~text
+GET /api/v1/ventas
+~~~
+
+El backend consulta la tabla `sales` y React utiliza `map` para mostrar filas.
+
+Para corregir:
+
+~~~text
+PATCH /api/ventas/:id
+~~~
+
+`:id` identifica la fila.
+
+Para eliminar:
+
+~~~text
+DELETE /api/ventas/:id
+~~~
+
+La interfaz debe confirmar antes de eliminar. Practica con datos de prueba.
+
+CRUD es el nombre del conjunto de crear, consultar, modificar y eliminar. Lo aprendemos después de construir las cuatro acciones.
+
+# Parte 15. Reutilizamos el patrón para compras y gastos
+
+Compras y gastos siguen el camino:
+
+~~~text
+Formulario
+→ estado
 → api.js
-→ solicitud HTTP
-→ Express
-→ validación Zod
-→ Supabase
-→ PostgreSQL
-→ respuesta JSON
-→ actualización de la tabla
-```
+→ backend
+→ validación
+→ base de datos
+→ tabla
+~~~
 
-### 1. Formulario
+Compras utilizan fecha, categoría, valor, forma de pago, proveedor y observación.
 
-`App.jsx` abre `RecordModal.jsx` con el recurso `ventas`. React muestra fecha, categorías y observación.
+Gastos utilizan fecha, tipo, valor y observación.
 
-### 2. Estado
+El backend usa `list_items` para referencias y transforma compras a `purchases` y gastos a `expenses`.
 
-Mientras el usuario escribe, los valores están temporalmente en el estado del componente. Todavía no están guardados en Supabase.
+Reutilizar componentes reduce duplicación. No significa copiar sin comprender qué cambia.
 
-### 3. Guardar
+# Parte 16. Creamos inventarios y sesiones
 
-El formulario ejecuta `submit`, convierte cantidades a números y llama a `api.create('ventas', payload)`.
+No toda mercancía comprada se vende en el mismo período. Necesitamos saber qué había al comenzar y qué quedó al finalizar.
 
-### 4. Solicitud
+Una sesión de inventario contiene:
 
-`api.js` usa `fetch` y envía JSON a `POST /api/ventas`.
+- Fecha inicial.
+- Fecha final nula mientras está abierta.
+- Inventario inicial por categoría.
+- Inventario final por categoría.
+- Observación.
 
-### 5. Backend
+La API `inventarios` utiliza la tabla `inventory_periods`.
 
-`server.js` reconoce el recurso, ejecuta `validation.js` y convierte nombres de interfaz como `cerdo` en columnas de base de datos como `pork_amount`.
+## Sesión siguiente
 
-### 6. Reglas
+La regla es:
 
-El backend comprueba la fecha, valores y restricciones de períodos cerrados.
+~~~text
+Inventario final cerrado
+→ inventario inicial de la nueva sesión pendiente
+~~~
 
-### 7. Base de datos
+`backend/src/cuadres.js` crea la siguiente sesión después del cierre.
 
-Supabase inserta el registro en `sales`. PostgreSQL calcula el total generado.
+`003_open_inventory_sessions.sql` permite que la fecha final esté vacía mientras la sesión espera el cuadre.
 
-### 8. Respuesta
+Abre `frontend/src/pages/CuadreCajaPage.tsx` y localiza la consulta de `api.cuadreSiguiente()`.
 
-Express devuelve el registro. El frontend cierra el modal, vuelve a cargar datos y React muestra la nueva fila.
+# Parte 17. Cerramos un cuadre de caja
 
-### Qué puede fallar
+Ya tenemos ventas, compras, gastos e inventario. Ahora cerramos un período.
 
-- Backend detenido.
-- URL de API incorrecta.
-- CORS mal configurado.
-- Fecha dentro de un período cerrado.
-- Validación rechazada.
-- Relación de Supabase inexistente.
+El flujo es:
 
-### Cómo comprobarlo
+1. Buscar el último cuadre.
+2. Buscar la sesión de inventario abierta.
+3. Obtener fecha inicial.
+4. Registrar inventario final.
+5. Consultar vista previa.
+6. Calcular.
+7. Registrar fecha final.
+8. Cerrar.
+9. Crear sesión siguiente.
 
-Revisa `Network` en Chrome, la respuesta HTTP y la terminal del backend.
+Rutas reales:
 
----
+~~~text
+GET  /api/cuadres-caja/siguiente
+POST /api/cuadres-caja/preview
+POST /api/cuadres-caja
+GET  /api/cuadres-caja
+~~~
 
-## 16. Dashboard y reportes
+`preview` calcula sin cerrar. `POST /api/cuadres-caja` cierra.
 
-El Dashboard actual no utiliza un endpoint separado llamado “reportes”. `App.jsx` carga los recursos y `DashboardPage.jsx` filtra y calcula el resumen.
+El backend debe controlar fechas, períodos y sesiones duplicadas porque el navegador puede modificarse.
 
-El proceso es:
+# Parte 18. Calculamos costo de ventas y utilidad
 
-1. `App.jsx` solicita ventas, compras, inventarios, gastos, listas y cuadres.
-2. `api.js` realiza las solicitudes.
-3. El backend consulta recursos.
-4. El estado de React conserva las respuestas.
-5. `DashboardPage.jsx` selecciona un cuadre.
-6. Filtra movimientos del período.
-7. Busca inventario inicial y final.
-8. Calcula costo y utilidades.
-9. `formatters.js` muestra pesos colombianos.
-10. Recharts dibuja gráficos.
+Ahora que existen ventas, compras, gastos e inventarios podemos calcular.
 
-Si falta inventario final, la utilidad completa queda pendiente para evitar presentar una cifra falsa.
+~~~text
+Costo de ventas =
+Compras + Inventario inicial - Inventario final
 
-### Cómo comprobarlo
+Utilidad bruta =
+Ventas - Costo de ventas
 
-Selecciona un cuadre, revisa las tarjetas y compara manualmente los resultados.
-
----
-
-## 17. Cuadre e inventario
-
-El cuadre reúne movimientos y cierra un período.
-
-### Inicio
-
-`CuadreCajaPage.tsx` consulta `/api/cuadres-caja/siguiente`. El backend busca la sesión de inventario abierta más reciente.
-
-### Inventario final
-
-El usuario escribe valores finales por categoría. El frontend actualiza la sesión con `PATCH /api/inventarios/:id`.
-
-### Vista previa
-
-`POST /api/cuadres-caja/preview` consulta ventas, compras, gastos e inventario y calcula el resultado antes de cerrar.
-
-### Cierre
-
-`POST /api/cuadres-caja` utiliza la función SQL de Supabase, actualiza los cálculos y crea automáticamente la próxima sesión pendiente.
-
-### Bloqueo
-
-Las funciones de Supabase impiden modificar libremente movimientos de un período cerrado. El backend también rechaza ventas y compras anteriores al último cuadre.
-
-### Por qué debe controlarlo el backend
-
-Una persona podría enviar una solicitud sin utilizar la interfaz. Por eso no basta con deshabilitar un botón.
-
----
-
----
-
-## 18. Módulos del sistema
-
-### Ventas
-
-Registra valores por cerdo, res, chorizos, ahumada, pollo y varios. Usa `saleSchema` y la tabla `sales`.
-
-### Compras
-
-Registra fecha, categoría, proveedor, valor y forma de pago. Usa listas maestras y la tabla `purchases`.
-
-### Gastos
-
-Registra egresos como nómina, servicios, transporte o mantenimiento en `expenses`.
-
-### Inventarios
-
-Registra el inventario inicial y muestra si el final está pendiente o cerrado.
-
-### Sesiones de inventario
-
-Una sesión abierta espera el cuadre. Al cerrar, sus valores finales se copian a una nueva sesión pendiente.
-
-### Cuadres
-
-Definen períodos cerrados y bloquean modificaciones posteriores.
-
-### Dashboard
-
-Resume el período seleccionado, muestra métricas, gráficos y últimas ventas.
-
-### Listas maestras
-
-Contienen categorías de compras, tipos de gastos y formas de pago para evitar nombres inconsistentes.
-
----
-
-## 19. Cálculos financieros
+Utilidad neta =
+Utilidad bruta - Gastos
+~~~
 
 Ejemplo:
 
-```text
-Ventas:              $50.000.000
-Compras:             $30.000.000
-Inventario inicial:  $10.000.000
-Inventario final:     $8.000.000
-Gastos:               $7.000.000
-```
+~~~text
+Ventas:             10.000.000
+Compras:             6.000.000
+Inventario inicial:  2.000.000
+Inventario final:    1.500.000
+Gastos:                800.000
 
-```text
-Costo de ventas = Compras + Inventario inicial - Inventario final
-Costo de ventas = 30.000.000 + 10.000.000 - 8.000.000
-Costo de ventas = 32.000.000
-```
+Costo = 6.000.000 + 2.000.000 - 1.500.000 = 6.500.000
+Bruta = 10.000.000 - 6.500.000 = 3.500.000
+Neta = 3.500.000 - 800.000 = 2.700.000
+~~~
 
-```text
-Utilidad bruta = Ventas - Costo de ventas
-Utilidad bruta = 50.000.000 - 32.000.000
-Utilidad bruta = 18.000.000
+Compras no equivale a costo porque parte puede permanecer en inventario.
 
-Utilidad neta = Utilidad bruta - Gastos
-Utilidad neta = 18.000.000 - 7.000.000
-Utilidad neta = 11.000.000
-```
+Revisa:
 
-No toda compra se vende en el mismo período. Por eso compras y costo de ventas no son necesariamente iguales.
+~~~text
+backend/src/financial.js
+backend/src/cuadreFinance.js
+frontend/src/pages/DashboardPage.jsx
+backend/src/financial.test.js
+backend/src/cuadres.test.js
+~~~
 
-Si falta inventario final, no se puede conocer correctamente el costo de ventas. El sistema debe mostrar pendiente, no confundirlo con cero.
+Si falta inventario final, no debe tratarse como cero.
 
-El frontend puede mostrar el cálculo, pero el backend debe aplicar las reglas confiables del cierre.
+# Parte 19. Mostramos los resultados
 
----
+Abre:
 
-## 20. Validaciones
+~~~text
+frontend/src/pages/DashboardPage.jsx
+frontend/src/lib/formatters.js
+~~~
 
-Una validación comprueba que los datos cumplen una regla.
+El dashboard muestra tarjetas, filtros, gráficas y tablas.
 
-### Frontend
+La base guarda números. La interfaz los presenta en pesos colombianos:
 
-Ayuda al usuario con campos obligatorios, tipos y mensajes rápidos.
+~~~js
+new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP'
+}).format(valor)
+~~~
 
-### Backend
+Un total mostrado puede ser calculado y no una columna guardada. Por eso debemos saber si estamos leyendo un registro o construyendo un indicador.
 
-`validation.js` usa Zod para repetir las reglas aunque alguien envíe una solicitud manual.
+# Parte 20. Protegemos el sistema
 
-### Base de datos
+El sistema contiene ingresos, gastos y utilidades. No cualquier persona debería acceder.
 
-Las tablas tienen tipos, restricciones, relaciones y políticas que protegen la consistencia final.
+Login, autenticación y autorización son temas de seguridad. En el proyecto actual esta parte está pendiente.
 
-### Reglas reales
+El recorrido futuro será:
 
-- Una compra tiene valor positivo.
-- Una fecha final no es anterior a la inicial.
-- Un inventario final está completo o pendiente.
-- Una venta o compra no puede ser anterior al último cuadre cerrado.
-- Un movimiento cerrado no puede modificarse libremente.
-
-> **Cómo recordarlo:** frontend ayuda, backend controla y base de datos protege.
-
----
-
-## 21. Login y seguridad futura
-
-### Estado actual
-
-El login con Supabase Auth todavía está pendiente. No se debe presentar como una funcionalidad terminada.
-
-### Autenticación
-
-Responde: “¿Quién eres?”. Por ejemplo, correo y contraseña.
-
-### Autorización
-
-Responde: “¿Qué puedes hacer?”. Por ejemplo, administrador o empleado.
-
-### Sesión y token
-
-Después de iniciar sesión, el sistema conserva una sesión. Un token es una credencial temporal que permite al backend verificar la solicitud.
-
-### Protección futura por capas
-
-```text
-Frontend: controla qué pantallas se muestran.
-Backend: verifica sesión y permisos.
-Base de datos: aplica RLS y restringe registros.
-```
-
-Ocultar un botón no es una medida de seguridad suficiente.
-
-### Recorrido futuro
-
-```text
+~~~text
 Correo y contraseña
-→ Supabase Auth verifica
-→ se crea sesión
+→ Supabase Auth
+→ sesión
 → frontend conserva estado
 → backend verifica token
-→ RLS permite o rechaza datos
-```
+→ base de datos permite o rechaza
+~~~
 
----
+Pendiente:
 
----
+- Supabase Auth.
+- Rutas protegidas.
+- Verificación de tokens.
+- Roles y permisos.
+- RLS.
+- Cierre de sesión.
 
-## 22. Diseño responsive
+No presentes login como terminado y nunca guardes contraseñas en el repositorio.
 
-Responsive significa que la interfaz se adapta a diferentes tamaños.
+# Parte 21. Adaptamos el sistema a teléfonos
 
-Prueba computador, tableta, teléfono vertical y teléfono horizontal.
+En un teléfono una tabla puede desbordarse aunque los datos sean correctos.
 
-### Problemas habituales
+Abre Chrome:
 
-- Tabla más ancha que la pantalla.
-- Botones demasiado pequeños.
-- Texto cortado.
-- Modal más alto que la pantalla.
-- Columnas desalineadas.
+1. Clic derecho.
+2. `Inspeccionar`.
+3. Icono de teléfono y tableta.
+4. Selecciona diferentes tamaños.
 
-### Proceso de investigación
+Trabaja en:
 
-1. Comprueba si falla también en computador.
-2. Abre herramientas de desarrollador.
-3. Activa vista de dispositivo móvil.
-4. Revisa si el JSON está correcto en `Network`.
-5. Revisa HTML y CSS.
-6. Decide entre desplazamiento horizontal o tarjetas.
+~~~text
+frontend/src/styles.css
+frontend/src/styles.bulk.css
+frontend/src/components/
+frontend/src/pages/
+~~~
 
-Si el JSON está bien pero la pantalla está mal, probablemente es CSS. Si el JSON está mal, el problema está antes de la presentación.
+Responsive, viewport, media query, desbordamiento, tabla desplazable y tarjeta móvil aparecen aquí porque necesitamos resolver el problema visual.
 
----
+Si los datos son incorrectos en todos los tamaños, revisa API. Si solo se cortan en móvil, revisa CSS.
 
-## 23. Pruebas y calidad
+# Parte 22. Aplicamos la identidad visual
 
-Una prueba comprueba que el sistema hace lo esperado y que maneja casos inválidos.
+Colores, logo, fotografías, contraste, fondo y variables CSS pertenecen principalmente al frontend.
 
-### Prueba manual
+Antes de cambiar estilos:
 
-1. Abrir formulario.
-2. Escribir datos.
-3. Guardar.
-4. Revisar tabla.
+1. Abre Visual Studio Code.
+2. Entra a `frontend`.
+3. Revisa `src/styles.css`.
+4. Identifica estilos existentes.
+5. Cambia una parte pequeña.
+6. Guarda.
+7. Comprueba Chrome.
+8. Deshaz si era un ejercicio.
 
-### Prueba automática
+# Parte 23. Probamos antes de publicar
 
-Desde `backend/`:
+Una prueba manual imita al usuario. Una automática se ejecuta con código. Una regresión ocurre cuando una modificación rompe algo que funcionaba.
 
-```powershell
+En PowerShell, dentro de `backend`:
+
+~~~powershell
 npm test
-```
+~~~
 
-El proyecto tiene pruebas de cálculos de cuadres y utilidades con inventario.
+El script real ejecuta `node --test src/*.test.js`.
 
-Desde `frontend/`:
+En PowerShell, dentro de `frontend`:
 
-```powershell
+~~~powershell
 npm run build
-```
+~~~
 
-Esto comprueba que Vite pueda compilar producción.
+`build` prepara archivos de producción con Vite.
 
-### Casos importantes
+Prueba manualmente:
 
-- Crear una venta válida.
-- Rechazar una compra sin valor.
-- Rechazar fechas inválidas.
-- Completar inventario final.
-- Calcular utilidad.
-- Intentar modificar un período cerrado.
-- Crear la siguiente sesión.
-- Probar teléfono.
-- Ejecutar pruebas y build.
+- Crear, consultar, editar y eliminar una venta.
+- Registrar compra y gasto.
+- Completar inventario.
+- Ver vista previa.
+- Cerrar cuadre.
+- Confirmar sesión siguiente.
+- Probar fecha bloqueada.
+- Revisar dashboard.
+- Revisar teléfono.
 
-Una prueba que pasa no significa que todo sea perfecto; cubre un caso específico.
+Usa datos de prueba.
 
----
+# Parte 24. Investigamos errores
 
-## 24. Investigar errores
+## Carpeta incorrecta
 
-No empieces copiando todo el error sin analizarlo. Sigue este proceso:
-
-1. Lee el mensaje completo.
-2. Identifica navegador o terminal.
-3. Busca archivo y línea.
-4. Identifica qué acción causó el error.
-5. Revisa el cambio más reciente.
-6. Comprueba URL, puertos y variables.
-7. Reproduce el caso pequeño.
-8. Consulta documentación oficial.
-9. Haz un cambio pequeño.
-10. Prueba otra vez.
-
-### Tipos de error
-
-- Visual: el dato existe, pero se ve mal.
-- Lógica: el cálculo o decisión es incorrecto.
-- Datos: el valor guardado es incorrecto.
-- Red: no se puede contactar un servidor.
-- `401`: falta autenticación.
-- `403`: no hay permiso.
-- `404`: ruta inexistente.
-- `409`: conflicto de negocio.
-- `500`: error inesperado.
-- CORS: el navegador bloqueó un origen.
-- Supabase/SQL: consulta, relación o credencial incorrecta.
-- Git/despliegue: remoto, build o inicio fallido.
-
-### Ejemplo de razonamiento
-
-Problema: una tabla se desordena en teléfono.
-
-```text
-¿El JSON está correcto?
-¿El encabezado tiene la misma cantidad de columnas?
-¿Hay anchos fijos?
-¿Existe una media query?
-¿Conviene usar tarjetas?
-```
-
----
-
-## 25. Git y GitHub
-
-Git es el historial local de versiones. GitHub es el repositorio remoto.
-
-```powershell
-git status
-```
-
-Muestra cambios pendientes.
-
-```powershell
-git add .
-```
-
-Prepara cambios.
-
-```powershell
-git commit -m "Describe el cambio"
-```
-
-Guarda un punto de control.
-
-```powershell
-git push origin main
-```
-
-Sube commits a GitHub.
-
-```powershell
-git pull
-```
-
-Descarga cambios.
-
-```powershell
-git switch -c mejoras-responsive
-```
-
-Crea una rama sin afectar `main`.
-
-### Flujo profesional
-
-```text
-entender problema → crear rama → cambiar poco → probar
-→ commit → push → revisar → integrar
-```
-
-> **Buena práctica:** realiza un cambio pequeño, pruébalo y después guarda un commit.
-
----
-
-## 26. Publicar la aplicación
-
-Publicar significa hacer que el sistema sea accesible desde internet.
-
-### GitHub Pages
-
-`.github/workflows/deploy-pages.yml` compila `frontend/` y publica `frontend/dist/`.
-
-La variable de Actions debe ser:
-
-```text
-VITE_API_URL=https://TU-BACKEND.onrender.com/api
-```
-
-Nunca uses `http://localhost:3001/api` en producción.
-
-### Render
-
-Configuración del Web Service:
-
-```text
-Root Directory: backend
-Build Command: npm ci
-Start Command: npm start
-Health Check: /api/health
-```
-
-Variables principales:
-
-```env
-NODE_ENV=production
-FRONTEND_URL=https://valenciayk.github.io
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
-BUSINESS_ID=00000000-0000-0000-0000-000000000001
-```
-
-El backend está preparado para escuchar el puerto `PORT` y la dirección `0.0.0.0`.
-
-### Comprobar producción
-
-1. Abrir `/api/health` del backend.
-2. Confirmar respuesta JSON.
-3. Confirmar que CORS usa el origen de GitHub Pages.
-4. Confirmar que el frontend solicita Render y no `localhost`.
-5. Revisar `Network` en Chrome.
-
-Antes de utilizar sesiones abiertas, aplica `003_open_inventory_sessions.sql` en Supabase. No ejecutes datos de demostración sobre producción sin revisarlos.
-
----
-
----
-
-## 27. Cómo hacer una mejora
-
-### Ejemplo: formato de moneda
-
-Problema: cada pantalla muestra números de manera distinta.
-
-Proceso profesional:
-
-1. Buscar dónde se muestran valores.
-2. Identificar código repetido.
-3. Crear una función reutilizable en `formatters.js`.
-4. Aplicarla a tablas y tarjetas.
-5. Probar valores normales, cero y pendientes.
-6. Ejecutar build.
-7. Guardar commit.
-
-### Ejemplo: tabla en teléfono
-
-1. Reproducir el problema.
-2. Comprobar la respuesta del backend.
-3. Revisar `DataTable.jsx`.
-4. Revisar `styles.css`.
-5. Decidir entre tabla desplazable o tarjetas.
-6. Cambiar una parte.
-7. Probar computador y teléfono.
-
-### Preguntas profesionales
-
-```text
-¿Qué problema exacto resuelvo?
-¿Qué archivo tiene esa responsabilidad?
-¿Qué otras partes dependen de él?
-¿Qué datos entran y salen?
-¿Qué caso inválido debo probar?
-¿Cómo puedo deshacer el cambio?
-```
-
----
-
-## 28. Ruta de aprendizaje
-
-### Nivel 1: fundamentos
-
-Terminal, archivos, HTML, CSS, JavaScript básico y Git básico.
-
-Mejora relacionada: cambiar textos y estilos.
-
-### Nivel 2: React
-
-Componentes, props, estado, eventos, formularios y consumo de API.
-
-Mejora relacionada: crear una tarjeta de resumen.
-
-### Nivel 3: backend
-
-Node.js, Express, rutas, JSON, validaciones y manejo de errores.
-
-Mejora relacionada: crear un endpoint de prueba.
-
-### Nivel 4: datos
-
-SQL, PostgreSQL, relaciones, Supabase y migraciones.
-
-Mejora relacionada: agregar un tipo de gasto.
-
-### Nivel 5: profesionalización
-
-Autenticación, autorización, RLS, pruebas, CI/CD, despliegue y mantenimiento.
-
-Mejora relacionada: agregar login y roles.
-
----
-
-## 29. Ejercicios seguros
-
-Estos ejercicios no deben modificar datos financieros reales.
-
-### Cambiar un título
-
-Modifica temporalmente un texto en `AppShell.jsx`, observa el navegador y restaura el cambio.
-
-### Crear un componente visual
-
-Este archivo todavía no existe. En una rama de práctica puedes crear `frontend/src/components/PracticeMessage.jsx`:
-
-```jsx
-export default function PracticeMessage() {
-  return <p>Estoy aprendiendo desarrollo web.</p>;
-}
-```
-
-### Formatear un número
-
-Busca la función `currency` y comprueba que `27500` se muestre como `$27.500`.
-
-### Consultar salud de la API
-
-Abre `/api/health` y describe la respuesta.
-
-### Crear una rama
-
-```powershell
-git switch -c ejercicio-componentes
-```
-
-### Diagnosticar un puerto
-
-Detén el backend, recarga el frontend, observa el error y vuelve a iniciar el backend.
-
-### Leer sin modificar
-
-Abre `backend/src/validation.js` y enumera los campos requeridos para una venta.
-
-Cada ejercicio debe responder: ¿este cambio ocurrió únicamente en frontend o necesitó backend? ¿Por qué?
-
----
-
-## 30. Preguntas para comprobar la construcción
-
-Intenta responder antes de leer la solución.
-
-<details>
-<summary>¿Qué parte muestra la pantalla?</summary>
-
-El frontend, construido con React y Vite.
-</details>
-
-<details>
-<summary>¿Qué parte controla reglas financieras?</summary>
-
-Principalmente el backend y las funciones de la base de datos.
-</details>
-
-<details>
-<summary>¿Por qué se necesitan dos terminales?</summary>
-
-Porque frontend y backend son procesos separados y escuchan en puertos diferentes.
-</details>
-
-<details>
-<summary>¿Qué ocurre después de un POST?</summary>
-
-Express recibe y valida, Supabase guarda y el frontend recibe la respuesta.
-</details>
-
-<details>
-<summary>¿Dónde debe estar service role?</summary>
-
-Únicamente en el backend o en el entorno seguro de producción.
-</details>
-
-<details>
-<summary>¿Qué diferencia hay entre localStorage y Supabase?</summary>
-
-localStorage pertenece a un navegador; Supabase conserva datos en una base de datos compartida y controlada.
-</details>
-
----
-
----
-
-## 31. Mapa mental y competencias
-
-```text
-Problema del negocio
-        ↓
-Diseño de la solución
-        ↓
-Frontend React
-        ↓
-API HTTP
-        ↓
-Backend Express
-        ↓
-Validaciones y reglas
-        ↓
-Supabase/PostgreSQL
-        ↓
-Pruebas
-        ↓
-Git y GitHub
-        ↓
-GitHub Pages + Render
-        ↓
-Mantenimiento
-```
-
-### Lista de competencias
-
-- [ ] Puedo explicar qué es una aplicación web.
-- [ ] Puedo diferenciar frontend y backend.
-- [ ] Puedo explicar una API usando ventas.
-- [ ] Puedo usar `Get-Location` y `Get-ChildItem`.
-- [ ] Puedo usar `cd`, `cd ..` y `mkdir`.
-- [ ] Puedo identificar ambas terminales.
-- [ ] Puedo ejecutar `npm run dev` en la carpeta correcta.
-- [ ] Puedo explicar `package.json` y `node_modules`.
-- [ ] Puedo leer un componente React.
-- [ ] Puedo identificar un estado y un evento.
-- [ ] Puedo leer una ruta de Express.
-- [ ] Puedo interpretar JSON y códigos HTTP.
-- [ ] Puedo explicar una tabla, fila, columna e ID.
-- [ ] Puedo explicar una migración.
-- [ ] Puedo proteger archivos `.env`.
-- [ ] Puedo seguir una venta hasta Supabase.
-- [ ] Puedo explicar costo de ventas y utilidad.
-- [ ] Puedo interpretar errores 404, 409 y 500.
-- [ ] Puedo ejecutar `npm test` y `npm run build`.
-- [ ] Puedo crear una rama, commit y push.
-- [ ] Puedo diferenciar desarrollo y producción.
-- [ ] Puedo explicar que el login sigue pendiente.
-- [ ] Puedo investigar sin modificar datos reales.
-
----
-
-## 32. Ya no estás empezando desde cero
-
-Si llegaste hasta aquí, ya conoces el recorrido principal de una aplicación web:
-
-```text
-problema → interfaz → solicitud → API → backend → validación
-→ base de datos → respuesta → pruebas → publicación
-```
-
-Ya puedes abrir un archivo, identificar su responsabilidad, buscar quién lo utiliza y comprobar qué ocurre después de un cambio.
-
-### Siguientes proyectos recomendados
-
-1. Implementar login con Supabase Auth.
-2. Crear roles de administrador y empleado.
-3. Agregar un reporte mensual exportable.
-4. Convertir tablas móviles en tarjetas.
-5. Agregar auditoría visible de cambios.
-6. Crear pruebas de API.
-7. Separar ambientes de prueba y producción.
-8. Automatizar migraciones.
-9. Crear una aplicación pequeña de proveedores.
-10. Construir un inventario físico por cantidades y pesos.
-
-El objetivo no es memorizar comandos. Es aprender a entender un problema, dividirlo, cambiar poco, comprobarlo y conservar un historial confiable.
-
----
-
-## Comandos rápidos de referencia
-
-Desde la raíz:
-
-```powershell
-cd C:\Users\USUARIO\workspace\carnes-inventario-app
+~~~powershell
 Get-Location
-Get-ChildItem -Force
-```
+Get-ChildItem
+~~~
 
-Backend:
+Frontend y backend tienen package.json separados.
 
-```powershell
-cd backend
-npm install
-npm test
-npm run dev
-```
+## Puerto ocupado
 
-Frontend, en otra terminal:
+`EADDRINUSE` significa que otro proceso usa el puerto. Revisa terminales y detén con `Ctrl + C`.
 
-```powershell
-cd frontend
-npm install
-npm run dev
-npm run build
-```
+## CORS
 
-Git:
+`FRONTEND_URL` debe coincidir con el origen. En local normalmente es `http://localhost:5173`. En producción debe ser GitHub Pages.
 
-```powershell
-cd ..
+## Método de investigación
+
+~~~text
+Síntoma
+→ lugar donde aparece
+→ archivo o solicitud participante
+→ hipótesis
+→ cambio pequeño
+→ comprobación
+~~~
+
+Mira consola, Network, terminal, código HTTP y respuesta JSON.
+
+# Parte 25. Guardamos versiones con Git y GitHub
+
+Ya hicimos cambios. Ahora necesitamos un punto de control.
+
+En PowerShell, desde la raíz:
+
+~~~powershell
 git status
-git add .
-git commit -m "Describe el cambio"
-git push origin main
-```
+git diff
+~~~
 
-Nunca publiques contraseñas, tokens, claves privadas ni archivos `.env`.
+`git status` muestra archivos pendientes. `git diff` muestra el contenido cambiado.
+
+Para guardar este README:
+
+~~~powershell
+git add README.md
+git commit -m "docs: enseñar la construcción del sistema"
+git push origin main
+~~~
+
+`add` prepara; `commit` guarda localmente; `push` publica en GitHub.
+
+Para una mejora aislada:
+
+~~~powershell
+git switch -c practica
+git status
+git switch main
+~~~
+
+En Chrome, abre GitHub, entra al repositorio y comprueba el commit.
+
+Nunca subas `backend/.env` ni claves.
+
+# Parte 26. Publicamos el frontend
+
+Hasta aquí usamos localhost. Ahora queremos abrir el frontend desde otros dispositivos.
+
+El workflow real es:
+
+~~~text
+.github/workflows/deploy-pages.yml
+~~~
+
+Pasos en GitHub:
+
+1. Abre el repositorio.
+2. Entra a `Settings`.
+3. Entra a `Pages`.
+4. Selecciona GitHub Actions si corresponde.
+5. En `Settings > Secrets and variables > Actions > Variables` crea `VITE_API_URL`.
+6. Usa la URL pública del backend terminada en `/api`.
+7. Abre `Actions`.
+8. Espera el workflow.
+9. Abre la URL publicada.
+
+El workflow utiliza `VITE_BASE_PATH` para el nombre del repositorio.
+
+# Parte 27. Publicamos el backend en Render
+
+1. Abre Render en Chrome.
+2. Inicia sesión con GitHub.
+3. Presiona `New > Web Service`.
+4. Selecciona el repositorio.
+5. Indica `backend` como raíz si Render lo pide.
+6. Comando de instalación: `npm install`.
+7. Comando de inicio: `npm start`.
+8. Agrega variables:
+   - `FRONTEND_URL`: URL de GitHub Pages.
+   - `SUPABASE_URL`.
+   - `SUPABASE_SERVICE_ROLE_KEY`.
+   - `BUSINESS_ID` si aplica.
+9. Crea el servicio.
+10. Espera el despliegue.
+11. Prueba `/api/health`.
+
+El backend real escucha en `0.0.0.0`. No pongas la clave privada en GitHub.
+
+Si CORS permite localhost pero la página viene de GitHub Pages, corrige `FRONTEND_URL` en Render y despliega de nuevo.
+
+# Parte 28. Modificamos una función existente
+
+Una modificación profesional sigue:
+
+~~~text
+Necesidad
+→ archivos afectados
+→ cambio pequeño
+→ prueba
+→ revisión
+→ commit
+→ publicación
+~~~
+
+## Formato de moneda
+
+Busca valores en `DashboardPage.jsx` y la función reutilizable en `formatters.js`. Es principalmente un cambio visual.
+
+## Tabla móvil
+
+Primero revisa Network. Si los datos están bien, cambia CSS o el componente. No arregles CSS si el backend entrega datos incorrectos.
+
+## Campo nuevo
+
+Un campo puede recorrer:
+
+~~~text
+Formulario
+→ estado
+→ validación
+→ api.js
+→ backend
+→ SQL
+→ respuesta
+→ tabla
+~~~
+
+Antes de editar, enumera los archivos. Si no existe una columna, la interfaz no puede guardar el dato permanentemente.
+
+# Estado real del proyecto
+
+Implementado:
+
+- Ventas.
+- Compras.
+- Gastos.
+- Inventario por sesiones.
+- Inventario inicial y final.
+- Creación automática de la siguiente sesión.
+- Cuadre y vista previa.
+- Costo de ventas.
+- Utilidad bruta y neta.
+- Formato COP.
+- Restricción de fechas anteriores al último cuadre.
+- Validaciones Zod.
+- Pruebas backend.
+- Build de producción.
+- Preparación para Pages y Render.
+
+Pendiente o parcial:
+
+- Login con Supabase Auth.
+- Protección real de rutas.
+- Verificación de tokens.
+- Roles y permisos.
+- Revisión responsive completa.
+- Tarjetas móviles.
+- Pruebas físicas.
+- Configuración final de producción.
+
+# Archivos reales para volver a consultar
+
+~~~text
+frontend/src/App.jsx
+frontend/src/api.js
+frontend/src/components/
+frontend/src/pages/
+frontend/src/lib/formatters.js
+backend/src/server.js
+backend/src/validation.js
+backend/src/cuadres.js
+backend/src/cuadreFinance.js
+backend/src/financial.js
+backend/src/supabase.js
+backend/src/*.test.js
+supabase/migrations/
+.github/workflows/deploy-pages.yml
+~~~
+
+# Ejercicios finales
+
+## Cambiar un título
+
+Modifica `frontend/src/App.jsx`, comprueba Chrome y restaura el texto. Pregunta: ¿qué parte del sistema cambiaste?
+
+## Leer una respuesta
+
+Abre `http://localhost:3001/api/health`. Describe el JSON. Pregunta: ¿qué archivo produjo la respuesta?
+
+## Crear una rama
+
+En la raíz:
+
+~~~powershell
+git switch -c ejercicio
+git status
+git switch main
+~~~
+
+Pregunta: ¿qué diferencia hay entre guardar un archivo y crear un commit?
+
+# Comprobación final
+
+Antes de considerar terminada una fase, responde:
+
+1. ¿Qué necesidad resolvimos?
+2. ¿Dónde trabajamos?
+3. ¿Qué archivo participó?
+4. ¿Qué comando o código utilizamos?
+5. ¿Qué recibe?
+6. ¿Qué produce?
+7. ¿Qué ocurrió internamente?
+8. ¿Cómo comprobamos?
+9. ¿Qué problema queda?
+
+# Ya no estás empezando desde cero
+
+Ahora puedes seguir una venta:
+
+~~~text
+Necesidad
+→ formulario React
+→ estado
+→ api.js
+→ HTTP y JSON
+→ Express
+→ validación
+→ Supabase
+→ PostgreSQL
+→ respuesta
+→ tabla
+→ cuadre
+→ utilidad
+→ Git
+→ publicación
+~~~
+
+Cuando llegue una modificación nueva, no empieces preguntando únicamente “¿en qué archivo escribo?”. Pregunta:
+
+- ¿Qué problema del negocio resolvemos?
+- ¿Qué información entra?
+- ¿Qué resultado esperamos?
+- ¿Qué capa debe controlar la regla?
+- ¿Dónde se guarda?
+- ¿Cómo comprobamos?
+- ¿Qué puede romperse?
+- ¿Cómo guardamos el cambio?
+
+Ese es el comienzo de pensar como desarrollador.
