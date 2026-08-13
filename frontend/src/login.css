@@ -1,0 +1,2 @@
+.login-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--cream)}
+.login-card{width:min(420px,100%);padding:32px}.login-brand{margin:0 0 28px}.login-card h1{font:600 25px 'Space Grotesk';margin:0 0 8px}.login-form{display:grid;gap:16px;margin-top:24px}.login-form .primary{width:100%}

@@ -3,5 +3,6 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import './styles.bulk.css';
+import './login.css';
 
 createRoot(document.getElementById('root')).render(<App />);
