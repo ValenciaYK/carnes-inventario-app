@@ -7,6 +7,42 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migration = fs.readFileSync(path.join(here, '../../supabase/migrations/006_atomic_cuadre_flow.sql'), 'utf8');
 const backend = fs.readFileSync(path.join(here, 'cuadres.js'), 'utf8');
+const correctionMigration = fs.readFileSync(path.join(here, '../../supabase/migrations/008_last_cuadre_correction.sql'), 'utf8');
+
+test('008 corrección: unicidad, expiración, staging persistente y permisos backend-only', () => {
+  assert.match(correctionMigration, /create table if not exists public\.cuadre_correction_sessions/);
+  assert.match(correctionMigration, /create table if not exists public\.cuadre_correction_operations/);
+  assert.match(correctionMigration, /create unique index if not exists cuadre_correction_one_open_business_uidx/);
+  assert.match(correctionMigration, /where status in \('open','finalizing'\)/);
+  assert.match(correctionMigration, /status='expired'/);
+  assert.match(correctionMigration, /CORRECTION_EXPIRED/);
+  assert.match(correctionMigration, /on delete restrict/);
+  assert.match(correctionMigration, /grant execute on function public\.start_last_cuadre_correction/);
+  assert.doesNotMatch(correctionMigration, /grant execute on function public\.correction_bypass_active/);
+});
+
+test('008 solo habilita el bypass dentro de la finalización y conserva rollback transaccional', () => {
+  const finalize = correctionMigration.match(/create or replace function public\.finalize_last_cuadre_correction[\s\S]*?\$\$;/)?.[0] || '';
+  assert.match(finalize, /set_config\('app\.last_cuadre_correction_session'/);
+  assert.match(finalize, /status='finalizing'/);
+  assert.match(finalize, /correction_admin\(p_business_id,p_user_id\)/);
+  assert.match(finalize, /order by fecha_final desc,id desc/);
+  assert.match(finalize, /cuadre_totales\(p_business_id,c\.fecha_inicial,c\.fecha_final,not prev_exists\)/);
+  assert.match(finalize, /Primero recupera el inventario actual/);
+  assert.match(finalize, /ya no coincide con el inventario final anterior/);
+  assert.match(finalize, /ya tiene movimientos/);
+  assert.match(correctionMigration.trim(), /^--[\s\S]*\nbegin;/i);
+  assert.match(correctionMigration.trim(), /commit;\s*$/i);
+  assert.doesNotMatch(finalize, /commit\s*;/i);
+});
+
+test('backend expone la corrección solo mediante endpoints administrativos separados', () => {
+  assert.match(backend, /start_last_cuadre_correction/);
+  assert.match(backend, /stage_last_cuadre_correction/);
+  assert.match(backend, /finalize_last_cuadre_correction/);
+  assert.match(backend, /cancel_last_cuadre_correction/);
+  assert.match(backend, /requireCorrectionAdmin/);
+});
 
 test('006 define las dos funciones atómicas con search_path seguro y permisos backend-only', () => {
   for (const name of ['close_cuadre_atomic', 'reconcile_closed_inventory_atomic']) {
