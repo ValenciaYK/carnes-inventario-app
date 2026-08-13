@@ -27,7 +27,11 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
   const [correction, setCorrection] = useState<any>(null);
+  const [correctionStartOpen, setCorrectionStartOpen] = useState(false);
   const [correctionReason, setCorrectionReason] = useState('');
+  const [correctionValidation, setCorrectionValidation] = useState('');
+  const [pendingCorrections, setPendingCorrections] = useState(0);
+  const [correctionNow, setCorrectionNow] = useState(() => Date.now());
   const [correctionRecord, setCorrectionRecord] = useState<{ type: string; row: any } | null>(null);
   const [correctionDraft, setCorrectionDraft] = useState<Record<string, string>>({});
   const [correctionInventoryDraft, setCorrectionInventoryDraft] = useState<Record<string, string>>({});
@@ -143,7 +147,7 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
   async function stageCorrection(entityType: string, entityId: string | null, operation: string, payload: Record<string, unknown>): Promise<void> {
     if (!correction) return;
     setWorking(true); setError('');
-    try { await api.correctionStage(correction.id, { entityType, entityId, operation, payload }); setError('Corrección pendiente registrada.'); }
+    try { await api.correctionStage(correction.id, { entityType, entityId, operation, payload }); setPendingCorrections((count) => count + 1); setError('Corrección pendiente registrada.'); }
     catch (err) { setError(describeApiError(err, 'No se pudo registrar la corrección')); }
     finally { setWorking(false); }
   }
@@ -192,9 +196,10 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
 
   async function startCorrection(): Promise<void> {
     const last = history.find((item) => item.estado === 'cerrado');
-    if (!last || !correctionReason.trim()) { setError('Escribe el motivo obligatorio de la corrección.'); return; }
+    const reason = correctionReason.trim();
+    if (!last || reason.length < 10) { setCorrectionValidation('Describe el motivo con al menos 10 caracteres.'); return; }
     setWorking(true); setError('');
-    try { const result = await api.correctionStart(correctionReason.trim()); setCorrection(result.session || result); setCorrectionReason(''); }
+    try { const result = await api.correctionStart(reason); setCorrection(result.session || result); setCorrectionReason(''); setCorrectionValidation(''); setCorrectionStartOpen(false); setPendingCorrections(0); }
     catch (err) { setError(describeApiError(err, 'No se pudo iniciar la corrección')); }
     finally { setWorking(false); }
   }
@@ -202,7 +207,7 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
   async function finalizeCorrection(): Promise<void> {
     if (!correction) return;
     setWorking(true); setError('');
-    try { await api.correctionFinalize(correction.id); setCorrection(null); onChanged?.(); await load(); }
+    try { await api.correctionFinalize(correction.id); setCorrection(null); setPendingCorrections(0); onChanged?.(); await load(); }
     catch (err) { setError(describeApiError(err, 'No se pudo finalizar la corrección')); }
     finally { setWorking(false); }
   }
@@ -210,9 +215,21 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
   async function cancelCorrection(): Promise<void> {
     if (!correction) return;
     setWorking(true);
-    try { await api.correctionCancel(correction.id); setCorrection(null); }
+    try { await api.correctionCancel(correction.id); setCorrection(null); setPendingCorrections(0); }
     catch (err) { setError(describeApiError(err, 'No se pudo cancelar la corrección')); }
     finally { setWorking(false); }
+  }
+
+  useEffect(() => {
+    if (!correction) return undefined;
+    const timer = window.setInterval(() => setCorrectionNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [correction]);
+
+  function correctionTimeRemaining(): string {
+    if (!correction?.expires_at) return 'Tiempo limitado';
+    const seconds = Math.max(0, Math.floor((new Date(correction.expires_at).getTime() - correctionNow) / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} restantes`;
   }
 
   if (loading) return <div className="loading"><span className="spinner" />Cargando cuadres...</div>;
@@ -249,10 +266,10 @@ export default function CuadreCajaPage({ inventoryRows: globalInventoryRows, his
     {preview && <section className="card panel" style={{ marginTop: 20 }}><div className="panel-head"><div><h3>Resultado del período</h3><p>{date(initial)} a {date(finalDate)}</p></div></div><div className="metric-grid">{[['Ventas', preview.ventasTotal], ['Costo de ventas', preview.costoVentas], ['Utilidad bruta', preview.utilidadAntesGastos], ['Gastos', preview.gastosTotal], ['Utilidad neta', preview.utilidadNeta], ['Margen neto', `${(preview.margenNeto * 100).toFixed(2)}%`]].map(([label, value]) => <div className="card metric-card" key={label as string}><span className="metric-label">{label}</span><strong className="metric-value">{typeof value === 'number' ? currency(value) : value}</strong></div>)}</div><div className="modal-actions"><button className="primary" onClick={save} disabled={working}>{editing ? 'Guardar cambios' : 'Cerrar período'}</button></div></section>}
       <section className="card table-card">
         <div className="panel-head table-heading"><div><h3>Historial de cuadres</h3><p>{history.length} períodos registrados{selected ? ` · ${date(selected.fecha_final)} seleccionado` : ''}</p></div><div className="row-actions"><button className="icon-button" onClick={editSelected} disabled={working || !selected || selected.estado !== 'cerrado' || selected.id !== last?.id}>Editar seleccionado</button><button className="icon-button danger-text" onClick={deleteSelected} disabled={working || !selected}>Eliminar seleccionado</button></div></div>
-        {last && !correction && <div className="correction-start"><h3>Corregir último cuadre</h3><p>Esta operación administrativa será auditada y solo puede aplicarse al último período cerrado.</p><div className="field"><label htmlFor="correction-reason">Motivo obligatorio</label><input id="correction-reason" className="input" value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} maxLength={500} /></div><button className="primary" onClick={startCorrection} disabled={working || !correctionReason.trim()}>Iniciar corrección</button></div>}
+        {last && !correction && <div className="correction-entry"><button className="primary" onClick={() => { setCorrectionValidation(''); setCorrectionStartOpen(true); }}>Corregir último cuadre</button></div>}
         {correction && <div className="alert"><p>Selecciona un registro del período para registrarlo como corrección pendiente:</p><div className="form-grid"><h3 style={{ gridColumn: "1 / -1" }}>Inventario final</h3>{salesCategories.map((key) => <div className="field" key={`inventory-${key}`}><label>{salesLabels[key]}</label><input className="input" type="number" min="0" value={correctionInventoryDraft[key] || ""} onChange={(event) => setCorrectionInventoryDraft((current) => ({ ...current, [key]: event.target.value }))} /></div>)}<button className="select" onClick={saveInventoryCorrection} disabled={working}>Registrar corrección de inventario</button></div><div className="row-actions">{salesRows.filter((row) => row.fecha >= last.fecha_inicial && row.fecha <= last.fecha_final).slice(0, 10).map((row) => <span key={`sale-${row.id}`}><button className="select" onClick={() => editCorrectionRecord('sale', row)} disabled={working}>Editar venta {date(row.fecha)}</button><button className="icon-button danger-text" onClick={() => deleteCorrectionRecord('sale', row)} disabled={working}>Eliminar</button></span>)}{purchaseRows.filter((row) => row.fecha >= last.fecha_inicial && row.fecha <= last.fecha_final).slice(0, 10).map((row) => <span key={`purchase-${row.id}`}><button className="select" onClick={() => editCorrectionRecord('purchase', row)} disabled={working}>Editar compra {date(row.fecha)}</button><button className="icon-button danger-text" onClick={() => deleteCorrectionRecord('purchase', row)} disabled={working}>Eliminar</button></span>)}{expenseRows.filter((row) => row.fecha >= last.fecha_inicial && row.fecha <= last.fecha_final).slice(0, 10).map((row) => <span key={`expense-${row.id}`}><button className="select" onClick={() => editCorrectionRecord('expense', row)} disabled={working}>Editar gasto {date(row.fecha)}</button><button className="icon-button danger-text" onClick={() => deleteCorrectionRecord('expense', row)} disabled={working}>Eliminar</button></span>)}</div>{correctionRecord && <div className="form-grid"><h3 style={{ gridColumn: '1 / -1' }}>Editar registro pendiente</h3><div className="field"><label>Fecha</label><input className="input" type="date" value={correctionDraft.fecha || ''} onChange={(event) => setCorrectionDraft((current) => ({ ...current, fecha: event.target.value }))} /></div>{correctionRecord.type === 'sale' ? salesCategories.map((key) => <div className="field" key={key}><label>{salesLabels[key]}</label><input className="input" type="number" min="0" value={correctionDraft[key] || '0'} onChange={(event) => setCorrectionDraft((current) => ({ ...current, [key]: event.target.value }))} /></div>) : <div className="field"><label>Valor</label><input className="input" type="number" min="0" value={correctionDraft.valor || '0'} onChange={(event) => setCorrectionDraft((current) => ({ ...current, valor: event.target.value }))} /></div>}<div className="field" style={{ gridColumn: '1 / -1' }}><label>Observación</label><input className="input" value={correctionDraft.observacion || ''} onChange={(event) => setCorrectionDraft((current) => ({ ...current, observacion: event.target.value }))} /></div><button className="primary" onClick={saveCorrectionRecord} disabled={working}>Guardar corrección pendiente</button></div>}</div>}
-        {correction && <div className="alert"><strong>MODO CORRECCIÓN — Período {date(last.fecha_inicial)} → {date(last.fecha_final)}</strong><p>Los cambios serán auditados. Finaliza la corrección para aplicar las operaciones.</p><div className="modal-actions"><button className="select" onClick={cancelCorrection} disabled={working}>Cancelar corrección</button><button className="primary" onClick={finalizeCorrection} disabled={working}>Finalizar corrección</button></div></div>}
+        {correction && <div className="correction-mode"><div><strong>MODO CORRECCIÓN — {date(last.fecha_inicial)} → {date(last.fecha_final)}</strong><p>Los cambios serán auditados y el período volverá a quedar protegido al finalizar.</p></div><div className="correction-meta"><span>{correctionTimeRemaining()}</span><span>{pendingCorrections} {pendingCorrections === 1 ? 'cambio pendiente' : 'cambios pendientes'}</span></div><div className="modal-actions"><button className="select" onClick={cancelCorrection} disabled={working}>Cancelar corrección</button><button className="primary" onClick={finalizeCorrection} disabled={working}>Finalizar corrección</button></div></div>}
         <div className="table-wrap"><table><thead><tr><th>Seleccionar</th><th>Período</th><th>Ventas</th><th>Compras</th><th>Gastos</th><th>Utilidad neta</th><th>Margen</th><th>Estado</th></tr></thead><tbody>{history.length ? history.map((item) => <tr key={item.id}><td><input type="checkbox" aria-label={`Seleccionar cuadre del ${date(item.fecha_final)}`} checked={selectedId === item.id} onChange={() => setSelectedId((current) => current === item.id ? '' : item.id)} /></td><td>{date(item.fecha_inicial)} — {date(item.fecha_final)}</td><td className="amount">{currency(item.ventas_total)}</td><td className="amount">{currency(item.compras_total)}</td><td className="amount">{currency(item.gastos_total)}</td><td className="amount">{currency(item.utilidad_neta)}</td><td>{(Number(item.margen_neto) * 100).toFixed(2)}%</td><td>{item.estado}</td></tr>) : <tr><td className="empty" colSpan={8}>No hay cuadres registrados.</td></tr>}</tbody></table></div>
       </section>
-  </>;
+  return <>{correctionStartOpen && last && <div className="modal-backdrop" role="presentation"><div className="card modal correction-start-modal" role="dialog" aria-modal="true" aria-labelledby="correction-start-title"><div className="panel-head"><div><p className="eyebrow">OPERACIÓN ADMINISTRATIVA</p><h3 id="correction-start-title">Corregir último cuadre</h3></div><button className="close" type="button" aria-label="Cerrar" onClick={() => setCorrectionStartOpen(false)}>×</button></div><div className="correction-period">{date(last.fecha_inicial)} → {date(last.fecha_final)}</div><div className="correction-notice">Los cambios serán auditados y solo pueden aplicarse al último período cerrado.</div><div className="field"><label htmlFor="correction-reason">Motivo de la corrección *</label><textarea id="correction-reason" className="input correction-reason" value={correctionReason} onChange={(event) => { setCorrectionReason(event.target.value); setCorrectionValidation(''); }} placeholder="Ej.: corregir la venta registrada el 12 de agosto" maxLength={500} autoFocus /><small>El motivo quedará registrado en la auditoría.</small></div>{correctionValidation && <div className="form-error">{correctionValidation}</div>}<div className="modal-actions"><button type="button" className="select" onClick={() => setCorrectionStartOpen(false)} disabled={working}>Cancelar</button><button type="button" className="primary" onClick={startCorrection} disabled={working || correctionReason.trim().length < 10}>{working ? 'Iniciando…' : 'Iniciar corrección'}</button></div></div></div>}</>;
 }
