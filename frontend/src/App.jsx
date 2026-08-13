@@ -64,6 +64,12 @@ export default function App() {
   }, []);
   useEffect(() => { if (!authLoading && session) { const reason = nextRefreshReason.current; nextRefreshReason.current = 'auth-state-change'; refresh(reason); } }, [authLoading, session]); useEffect(() => { window.history.replaceState({}, '', `${basePath}${view === 'dashboard' ? '' : view}`); }, [view]);
   const closeModal = () => setModal(null); const onSaved = () => { closeModal(); refresh('mutation'); };
+  const handleLoggedOut = () => {
+    setSession(null);
+    setData({ ventas: [], compras: [], inventarios: [], gastos: [], cuadres: [], listas: emptyLists() });
+    setError('');
+    setLoading(false);
+  };
   const isClosedInventory = (record) => view === 'inventarios' && record?.inventario_final_total != null;
   const isContinuationInventory = (record) => view === 'inventarios' && record?.fecha_final == null && data.cuadres.some((cuadre) => cuadre.estado === 'cerrado' && cuadre.fecha_final === record.fecha_inicial);
   const isProtectedInventory = (record) => isClosedInventory(record) || isContinuationInventory(record);
@@ -76,5 +82,5 @@ export default function App() {
   const content = view === 'dashboard' ? <DashboardPage data={data} /> : view === 'listas' ? <ListsPage lists={data.listas} onRefresh={() => refresh('mutation')} /> : view === 'cuadres-caja' ? <CuadreCajaPage inventoryRows={data.inventarios} historyRows={data.cuadres} globalError={error} onChanged={() => refresh('mutation')} onClearGlobalError={() => setError('')} onGoInventory={() => setView('inventarios')} /> : view === 'inventarios' ? <InventoryPage rows={data.inventarios} onCreate={createInventory} onRecover={recoverInventory} onEdit={openEdit} onDelete={deleteRecord} onBulkDelete={bulkDelete} isProtected={isProtectedInventory} recoveryError={recoveryError} /> : <ResourcePage resource={view} rows={data[view] || []} onCreate={() => setModal({ resource: view })} onEdit={openEdit} onDelete={deleteRecord} onBulkDelete={bulkDelete} isProtected={isProtectedInventory} />;
   if (authLoading) return <div className="loading"><span className="spinner" />Validando sesión...</div>;
   if (!session) return <LoginPage />;
-  return <><AppShell view={view} onViewChange={setView} loading={loading} error={error} user={session.user}>{content}</AppShell>{modal && <RecordModal resource={modal.resource} record={modal.record} lists={data.listas} inventoryRows={data.inventarios} lastClosedDate={lastClosedDate} onClose={closeModal} onSaved={onSaved} />}{protectedWarning && <ProtectedInventoryModal action={protectedWarning} onClose={() => setProtectedWarning(null)} />}</>;
+  return <><AppShell view={view} onViewChange={setView} loading={loading} error={error} user={session.user} onLoggedOut={handleLoggedOut}>{content}</AppShell>{modal && <RecordModal resource={modal.resource} record={modal.record} lists={data.listas} inventoryRows={data.inventarios} lastClosedDate={lastClosedDate} onClose={closeModal} onSaved={onSaved} />}{protectedWarning && <ProtectedInventoryModal action={protectedWarning} onClose={() => setProtectedWarning(null)} />}</>;
 }

@@ -33,7 +33,7 @@ function readSession() {
 
 export function initializeAuth(onSessionChange) {
   if (!supabase) return Promise.resolve(null);
-  registry.callback = onSessionChange;
+  if (typeof onSessionChange === 'function') registry.callback = onSessionChange;
   if (!registry.authInitialization) {
     const started = performance.now();
     registry.authInitialization = (async () => {
@@ -52,6 +52,12 @@ export function initializeAuth(onSessionChange) {
     });
   }
   return registry.authInitialization;
+}
+
+export function setAuthSession(session, event = 'SIGNED_IN') {
+  const nextSession = markSession(session);
+  registry.callback?.(nextSession, event);
+  return nextSession;
 }
 
 export async function getAuthSession() {
@@ -76,6 +82,20 @@ export function clearLocalAuth() {
   for (const key of Object.keys(localStorage)) if (key.startsWith('sb-') && key.endsWith('-auth-token')) localStorage.removeItem(key);
   markSession(null);
   globalThis.dispatchEvent?.(new CustomEvent('auth-local-cleared'));
+}
+
+export async function signOut() {
+  if (!supabase) {
+    clearLocalAuth();
+    return { error: null };
+  }
+  let error = null;
+  try {
+    ({ error } = await supabase.auth.signOut());
+  } finally {
+    clearLocalAuth();
+  }
+  return { error };
 }
 
 export function unsubscribeAuth() {

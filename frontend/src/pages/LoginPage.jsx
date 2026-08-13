@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase, supabaseConfigured } from '../lib/supabase.js';
+import { setAuthSession, supabase, supabaseConfigured } from '../lib/supabase.js';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -18,7 +18,8 @@ export default function LoginPage() {
         return;
       }
       const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (result.error) setError('Correo o contraseña incorrectos.');
+      if (result.error || !result.data?.session) setError('Correo o contraseña incorrectos.');
+      else setAuthSession(result.data.session, 'SIGNED_IN');
     } catch (_error) {
       setError('No se pudo iniciar sesión. Inténtalo nuevamente.');
     } finally {
